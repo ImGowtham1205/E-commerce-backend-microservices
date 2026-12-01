@@ -21,13 +21,13 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Component
-@AllArgsConstructor
 @Slf4j
+@AllArgsConstructor
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final TokenService tokenservice;
-    
+     
     @Override
     protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain filterChain)
             throws ServletException, IOException {
@@ -44,22 +44,20 @@ public class JwtFilter extends OncePerRequestFilter {
         }
 
         String token = authHeader.substring(7);
-             
-        List<String> tokens = tokenservice.getAllBlackListTokens(authHeader);
-         
-        if(tokens != null && tokens.contains(token)){
-        	log.warn("Token is blacklisted. Proceeding without authentication in Cart service.");
-			filterChain.doFilter(request, response);
-			return;
-        }
-                
+                      
         try {
             if (!jwtService.validateToken(token)) {
             	log.warn("Token validation failed. Proceeding without authentication in Cart service.");
                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid JWT");
                 return;
             }
-
+            
+            if(tokenservice.isBlackListed(token)){
+            	log.warn("Token is blacklisted. Proceeding without authentication in Cart service.");
+    			filterChain.doFilter(request, response);
+    			return;
+            }
+            
             String email = jwtService.extractEmail(token);
             String role = jwtService.extractRole(token);
             

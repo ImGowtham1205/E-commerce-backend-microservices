@@ -5,9 +5,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import com.example.cart_service.configuration.FeignConfig;
-import com.example.cart_service.model.Products;
+import com.example.cart_service.dto.Products;
 
-@FeignClient(name = "product-service" , configuration = FeignConfig.class)
+@FeignClient(name = "product-service", configuration = FeignConfig.class)
 public interface ProductMicroService {
 	
 	@GetMapping("/api/products/details/{id}")

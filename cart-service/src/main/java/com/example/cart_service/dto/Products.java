@@ -1,4 +1,4 @@
-package com.example.cart_service.model;
+package com.example.cart_service.dto;
 
 import java.io.Serializable;
 

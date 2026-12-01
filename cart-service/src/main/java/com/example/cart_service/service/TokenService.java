@@ -1,31 +1,35 @@
 package com.example.cart_service.service;
 
-import java.util.List;
-
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
-import com.example.cart_service.feign.AuthMicroService;
-
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Service
-@AllArgsConstructor
 @Slf4j
+@AllArgsConstructor
 public class TokenService {
 	
-	private final AuthMicroService authService;
+	private final CacheManager cacheManager;
 	
-	@CircuitBreaker(name = "AUTHSERVICE", fallbackMethod = "userFallBack")
-	public List<String> getAllBlackListTokens(String token) {
-		log.info("Request sent to Auth service to fetch all blacklisted tokens");
-	    return authService.getallBlackListTokens(token);
+	@Retry(name = "redisBlackList", fallbackMethod = "blackListFallBack")
+	@CircuitBreaker(name = "redisBlackList")
+	public boolean isBlackListed(String token) {
+		log.info("Request sent to Redis DB for to check the token is valid or not");
+		if(cacheManager.getCache("blacklisttokens") != null) {
+			Boolean isBlackListed = cacheManager.getCache("blacklisttokens").get(token,Boolean.class);
+			return Boolean.TRUE.equals(isBlackListed);
+		}
+		return false;
 	}
-
-	public List<String> userFallBack(String token, Exception ex) {
-	    log.warn("Unable To Fetch Blacklisted Tokens from Auth Service. Returning empty list. Exception: {}", ex.getMessage());
-	    return List.of();
+	
+	@SuppressWarnings("unused")
+	private boolean blackListFallBack(String token, Throwable t) {
+	    log.warn("Blacklist check failed, failing open: {}", t.getMessage());
+	    return false;
 	}
 	
 }

@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.example.cart_service.exception.CartItemNotFoundException;
 import com.example.cart_service.jwt.JwtService;
 import com.example.cart_service.model.Cart;
 import com.example.cart_service.service.CartService;
@@ -29,7 +28,7 @@ public class CartController {
 	private final JwtService jwtService;
 	
 	@PostMapping("/api/user/addtocart")
-	public ResponseEntity<String> addCart(@RequestBody Cart cart,HttpServletRequest request){
+	public ResponseEntity<String> addCart(@RequestBody Cart cart, HttpServletRequest request){
 		String token = jwtService.getToken(request);
 		long userid = jwtService.extractUserId(token);
 		cart.setUserId(userid);
@@ -40,8 +39,8 @@ public class CartController {
 	}	
 	
 	@GetMapping("/api/user/getcartitem")
-	public Page<Cart> fetchCartItemsByUser(HttpServletRequest request ,
-			@RequestParam(defaultValue = "0") int page ,
+	public ResponseEntity<Page<Cart>> fetchCartItemsByUser(HttpServletRequest request,
+			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "10") int size){
 		String token = jwtService.getToken(request);
 		long userid = jwtService.extractUserId(token);
@@ -51,8 +50,7 @@ public class CartController {
 	}
 	
 	@DeleteMapping("/api/user/deletecartitem")
-	public ResponseEntity<String> deleteSelectedCartItem(@RequestBody String id) 
-			throws CartItemNotFoundException{
+	public ResponseEntity<String> deleteSelectedCartItem(@RequestBody String id){
 		id = id.replace("\"", "").trim();
 		ObjectId objectid = new ObjectId(id);
 		Cart deleteItem = cartService.findByObjectId(objectid);

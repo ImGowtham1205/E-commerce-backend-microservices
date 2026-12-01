@@ -1,21 +1,34 @@
 package com.example.cart_service.exception;
 
+import java.time.LocalDateTime;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+
 @RestControllerAdvice
+@Slf4j
 public class ExceptionHandlers {
 	
 	@ExceptionHandler(CartItemNotFoundException.class)
-	public ResponseEntity<String> handleCartItemNotFoundException(CartItemNotFoundException ex) {
-		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+	public ResponseEntity<ErrorResponse> handleCartItemNotFoundException(CartItemNotFoundException ex, HttpServletRequest request) {
+		return build(HttpStatus.NOT_FOUND, ex.getMessage(), request);
 	}
 	
 	@ExceptionHandler(Exception.class)
-	public ResponseEntity<String> unExpectedException(Exception ex){
-		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ex.getMessage());
+	public ResponseEntity<ErrorResponse> unExpectedException(Exception ex, HttpServletRequest request){
+		log.error("Something went wrong: " + ex.getMessage());
+		return build(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong: Try again later", request);
+	}
+	
+	private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest request) {
+		ErrorResponse body = new ErrorResponse(LocalDateTime.now(), status.value(), status.getReasonPhrase(), message,
+				request.getRequestURI());
+		return ResponseEntity.status(status).body(body);
 	}
 	
 }
