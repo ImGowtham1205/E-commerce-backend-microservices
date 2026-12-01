@@ -30,11 +30,13 @@ public class JwtService {
 	    key = Keys.hmacShaKeyFor(decoded);
 	}
 	
-	public String generateToken(String email,String role,long userid) {
+	public String generateToken(String email, String role, long userid, String name) {
 		
 		Map<String,Object> claim = new HashMap<>();
 		claim.put("role", role);
-		claim.put("userid",userid);
+		claim.put("userid", userid);
+		claim.put("name", name);
+		
 		return Jwts.builder()
 				.claims()
 				.add(claim)
@@ -81,7 +83,8 @@ public class JwtService {
         String email = extractEmail(token);
         String role = extractRole(token);
         long userid = extractUserId(token);
-        return generateToken(email,role,userid);
+        String name = extractName(token);
+        return generateToken(email, role, userid, name);
     }
     
     public String extractRole(String token) {
@@ -89,9 +92,13 @@ public class JwtService {
     }
     
     public long extractUserId(String token) {
-    	return extractClaim(token, claims -> claims.get("userid",Long.class));
+    	return extractClaim(token, claims -> claims.get("userid", Long.class));
     }
-
+    
+    public String extractName(String token) {
+    	return extractClaim(token, claims -> claims.get("name", String.class));
+    }
+    
     public boolean isValid(String token) {
         try {
             extractAllClaims(token);

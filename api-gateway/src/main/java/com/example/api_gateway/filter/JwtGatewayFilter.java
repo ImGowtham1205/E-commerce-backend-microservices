@@ -1,6 +1,7 @@
 package com.example.api_gateway.filter;
 
 import java.net.InetSocketAddress;
+import java.time.Duration;
 
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -11,6 +12,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 
 import com.example.api_gateway.jwt.JwtService;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 import io.github.resilience4j.ratelimiter.RateLimiter;
 import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
@@ -23,10 +26,14 @@ import reactor.core.publisher.Mono;
 @Component
 @AllArgsConstructor
 @Slf4j
-public class JwtGatewayFilter implements GlobalFilter,Ordered { 
+public class JwtGatewayFilter implements GlobalFilter, Ordered { 
 
 	private final JwtService jwtService;
 	private final RateLimiterRegistry rateLimiterRegistry;
+	private final Cache<String, RateLimiter> limiters = Caffeine.newBuilder()
+			.maximumSize(100_000)
+			.expireAfterAccess(Duration.ofMinutes(5))
+			.build();
 		
 	@Override
 	public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
@@ -66,12 +73,12 @@ public class JwtGatewayFilter implements GlobalFilter,Ordered {
 	        finalToken = jwtService.refreshToken(token);
 	        exchange.getResponse().getHeaders().set("X-Auth-Token", "Bearer " + finalToken);
 	        exchange.getAttributes().put("REFRESH_DONE", true);
-	        log.info("JWT token refreshed for Id and role in API Gateway: {}", jwtService.extractUserId(finalToken), jwtService.extractRole(finalToken));
+	        log.info("JWT token refreshed for Id and role in API Gateway: {}, {}", jwtService.extractUserId(finalToken), jwtService.extractRole(finalToken));
 	    }
 
 	    Long userId = jwtService.extractUserId(finalToken);
 	    String role = jwtService.extractRole(finalToken);
-
+	    
 	    ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
 	            .header("Authorization", "Bearer " + finalToken)
 	            .header("X-User-Id", String.valueOf(userId))
@@ -79,13 +86,18 @@ public class JwtGatewayFilter implements GlobalFilter,Ordered {
 	            .build();
 	    
 	    String Key = role + userId;
+	    String configName =  "ROLE_WARM".equals(role) ? "Protected-Warm-Api" : "Protected-Api";
+	    
 	    log.info("Protected API request from userId: {} with role in API Gateway: {}", userId, role);
-	    return withRateLimit(exchange.mutate().request(mutatedRequest).build(), chain, Key, "Protected-Api");
+	    return withRateLimit(exchange.mutate().request(mutatedRequest).build(), chain, Key, configName);
 	}
 	
 	private Mono<Void> withRateLimit(ServerWebExchange exchange, GatewayFilterChain chain, String key, String configName){
 		
-		RateLimiter limiter = rateLimiterRegistry.rateLimiter(key,configName);
+		RateLimiter limiter = limiters.get(configName + ":" + key, k ->
+        RateLimiter.of(k, rateLimiterRegistry.getConfiguration(configName)
+                .orElseThrow(() -> new IllegalStateException("Missing config: " + configName))));
+		
 		return chain.filter(exchange)
 				.transformDeferred(RateLimiterOperator.of(limiter))
 				.onErrorResume(RequestNotPermitted.class , e -> {

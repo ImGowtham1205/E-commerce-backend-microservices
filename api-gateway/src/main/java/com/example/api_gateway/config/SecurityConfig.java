@@ -24,13 +24,13 @@ public class SecurityConfig {
 	        .csrf(ServerHttpSecurity.CsrfSpec::disable)
 	        .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
 	        .authorizeExchange(exchange -> exchange
-
 	            .pathMatchers("/api/products/image/**").permitAll()
-	            .pathMatchers("/authservice/auth/login","/authservice/auth/register",
-	            		"/authservice/auth/forgot-password","/authservice/auth/reset-password").permitAll()
-	            .pathMatchers("/authservice/oauth2/**","/authservice/login/oauth2/**").permitAll()
+	            .pathMatchers("/auth/login","/auth/register",
+	            		"/auth/forgot-password","/auth/reset-password").permitAll()
+	            .pathMatchers("/oauth2/**","/login/oauth2/**").permitAll()
 	            .pathMatchers("/actuator/**").permitAll()
 	            .pathMatchers("/error").permitAll()
+	            .pathMatchers("/favicon.ico").permitAll()
 	            .anyExchange().permitAll()
 	        ).build();
 	}
