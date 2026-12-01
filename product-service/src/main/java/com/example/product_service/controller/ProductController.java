@@ -18,8 +18,10 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.example.product_service.dto.ProductView;
+import com.example.product_service.dto.UpdateStockRequest;
+import com.example.product_service.exception.CategoryNotFoundException;
 import com.example.product_service.model.Products;
-import com.example.product_service.projection.ProductView;
 import com.example.product_service.service.ProductService;
 
 import lombok.AllArgsConstructor;
@@ -69,18 +71,21 @@ public class ProductController {
 	}
 	
 	@GetMapping("/products/{category}")
-	public Page<ProductView> fetchProductByCategory(@PathVariable String category,
+	public ResponseEntity<Page<ProductView>> fetchProductByCategory(@PathVariable String category,
 			@RequestParam(defaultValue = "0") int page , 
 			@RequestParam(defaultValue = "10") int size){
-		return productService.fetchProductsByCategory(category , page , size);
+		var products = productService.fetchProductsByCategory(category, page, size);
+		if(products != null)
+			return ResponseEntity.status(HttpStatus.OK).body(products);
+		throw new CategoryNotFoundException("Requested Category Not Available In Database");
 	}
 	
 	@GetMapping("/products/details/{id}")
-	public Products fetchProductById(@PathVariable long id) {
+	public ResponseEntity<Products> fetchProductById(@PathVariable long id) {
 		Products product = productService.getProductById(id);
 
 		log.info("Fetched product details for id: {}", id);
-		return product;
+		return ResponseEntity.status(HttpStatus.OK).body(product);
 	}
 	
 	@GetMapping("/products/image/{id}")
@@ -95,17 +100,18 @@ public class ProductController {
 	}
 	
 	@GetMapping("/products")
-	public Page<ProductView> getproducts(
+	public ResponseEntity<Page<ProductView>> getproducts(
 			@RequestParam(defaultValue = "0") int page , 
 			@RequestParam(defaultValue = "10") int size){
-		return productService.fetchAllProducts(page , size);
+		var products = productService.fetchAllProducts(page , size);
+		return ResponseEntity.status(HttpStatus.OK).body(products);
 	}
 	
 	@PutMapping("/updatestock")
-	public ResponseEntity<String> updateStock(@RequestBody Products product) {
-		productService.updateProduct(product);
+	public ResponseEntity<String> updateStock(@RequestBody UpdateStockRequest stockRequest) {
+		productService.updateStock(stockRequest);
 		
-		log.info("Stock updated for product id: {}", product.getId());
-		return ResponseEntity.ok("Stock Updated Successfully for Product ID : " + product.getId());
+		log.info("Stock updated for product id: {}", stockRequest.getProductId());
+		return ResponseEntity.ok("Stock Updated Successfully for Product ID : " + stockRequest.getProductId());
 	}
 }

@@ -1,4 +1,4 @@
-package com.example.product_service.projection;
+package com.example.product_service.dto;
 
 import java.io.Serializable;
 

@@ -1,4 +1,4 @@
-package com.example.product_service.model;
+package com.example.product_service.dto;
 
 import java.io.Serializable;
 
@@ -25,4 +25,5 @@ public class Comment implements Serializable{
 	private String review;
 	private String username;
 	private long productid;
+	
 }

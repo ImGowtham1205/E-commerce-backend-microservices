@@ -6,8 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import com.example.product_service.dto.ProductView;
 import com.example.product_service.model.Products;
-import com.example.product_service.projection.ProductView;
 
 @Repository
 public interface ProductRepo extends JpaRepository<Products, Long>{

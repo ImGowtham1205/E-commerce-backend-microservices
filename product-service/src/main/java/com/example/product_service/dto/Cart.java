@@ -1,4 +1,4 @@
-package com.example.product_service.model;
+package com.example.product_service.dto;
 
 import java.io.Serializable;
 
@@ -22,4 +22,5 @@ public class Cart implements Serializable{
 	private long userId;
 	private long productId;
 	private long quantity;
+	
 }

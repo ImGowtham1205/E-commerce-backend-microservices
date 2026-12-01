@@ -11,9 +11,11 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import com.example.product_service.dto.ProductCleanUpRequest;
+import com.example.product_service.dto.ProductView;
+import com.example.product_service.dto.UpdateStockRequest;
 import com.example.product_service.exception.ProductNotFoundException;
 import com.example.product_service.model.Products;
-import com.example.product_service.projection.ProductView;
 import com.example.product_service.repository.ProductRepo;
 
 import lombok.AllArgsConstructor;
@@ -44,7 +46,7 @@ public class ProductService {
         return new PageImpl<>(content, PageRequest.of(page, size), total);
     }
 
-    @Cacheable(value = "product-id", key = "'product:' + #id")
+    @Cacheable(value = "product-id", key = "'product:' + #id", unless = "#result == null")
     public Products getProductById(long id) {
         return productRepo.findById(id)
                 .orElseThrow(() -> {
@@ -90,9 +92,30 @@ public class ProductService {
                 	log.error("Product not found for deletion with id: {}", id);
 					return new ProductNotFoundException("Product Not Found..");
 				});
-        productCleanUpService.deleteCart(id);
-        productCleanUpService.deleteComment(id);
+        productCleanUpService.publishProductDeleted(new ProductCleanUpRequest(id));
         productRepo.deleteById(id);
         return product;
     }
+    
+    @Caching(
+			evict = {
+				@CacheEvict(value = "products", allEntries = true)
+			},
+			put = {
+				@CachePut(value = "product-id", key = "'product:' + #productId")
+			}
+		)
+public Products updateStock(UpdateStockRequest stockRequest) {
+	
+    Products product = productRepo.findById(stockRequest.getProductId())
+            .orElseThrow(() -> { 
+            	log.error("Product not found for update with id: {}", stockRequest.getProductId());
+				return new ProductNotFoundException("Product Not Found..");
+			});
+    
+    log.info("Adding product with name and updating cache: {}", product.getProductname());
+    product.setStock(stockRequest.getStock());
+    return productRepo.save(product);
+}
+    
 }

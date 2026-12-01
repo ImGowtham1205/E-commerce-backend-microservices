@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.example.product_service.jwt.JwtService;
-import com.example.product_service.service.AuthMicroServiceCall;
+import com.example.product_service.service.TokenService;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-    private final AuthMicroServiceCall authService;
+    private final TokenService tokenService;;
     
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,FilterChain filterChain)
@@ -34,6 +34,11 @@ public class JwtFilter extends OncePerRequestFilter {
     	
     	String path = request.getRequestURI();
     	log.info("Incoming request path in Product Service : {}", path);
+    	
+    	if(path.startsWith("/api/products/")) {
+    		 filterChain.doFilter(request, response);
+ 	        return;
+    	}
     	
         String authHeader = request.getHeader("Authorization");
         
@@ -45,20 +50,19 @@ public class JwtFilter extends OncePerRequestFilter {
 
         String token = authHeader.substring(7);
         
-        List<String> tokens = authService.getAllBlackListTokens(authHeader);
-        if(tokens != null && tokens.contains(token)) {
-        	log.warn("Token is blacklisted. Proceeding without authentication in Product service.");
-        	response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid JWT");
-        	return;
-        }
-        
         try {
             if (!jwtService.validateToken(token)) {
             	log.warn("Token validation failed. Proceeding without authentication in Product service.");
                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid JWT");
                 return;
             }
-
+            
+            if(tokenService.isBlackListed(token)) {
+            	log.warn("Token is blacklisted. Proceeding without authentication in Product service.");
+            	response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid JWT");
+            	return;
+            }
+            
             String email = jwtService.extractEmail(token);
             String role = jwtService.extractRole(token);
             
