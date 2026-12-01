@@ -66,6 +66,10 @@ public class JwtService {
     	return extractClaim(token, claims -> claims.get("userid",Long.class));
     }
     
+    public String extractName(String token) {
+    	return extractClaim(token, claims -> claims.get("name", String.class));
+    }
+    
     public String getToken(HttpServletRequest request) {		
 		String auth = request.getHeader("Authorization");
 		

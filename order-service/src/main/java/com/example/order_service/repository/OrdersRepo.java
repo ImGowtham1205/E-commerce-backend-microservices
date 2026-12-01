@@ -10,8 +10,9 @@ import com.example.order_service.model.Orders;
 
 @Repository
 public interface OrdersRepo extends JpaRepository<Orders, Long>{
-	Page<Orders> findByUserid(long userid , Pageable pageable);
-	long countByuserid(long userid);
+	Page<Orders> findByUserId(long userid , Pageable pageable);
+	long countByuserId(long userid);
 	@Query("SELECT o FROM Orders o")
 	Page<Orders> findAllOrders(Pageable pageable);
+	Orders findByrazorpayOrderId(String razorpayOrderId);
 }

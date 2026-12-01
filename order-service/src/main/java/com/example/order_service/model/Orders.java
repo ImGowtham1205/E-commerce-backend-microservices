@@ -8,12 +8,17 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
 
 @Entity
-@Table(name = "orders")
+@Table(name = "orders", 
+		uniqueConstraints = @UniqueConstraint(columnNames = {"paymentId","refundId","razorpayOrderId"}),
+		indexes = { @Index(name = "idx_razorpayOrderId" , columnList = "razorpayOrderId")}
+)
 @Getter
 @Setter
 public class Orders implements Serializable {
@@ -22,19 +27,16 @@ public class Orders implements Serializable {
 	
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private long orderid;
-	private long productid;
-	private LocalDate orderdate;
-	private LocalTime ordertime;
+	private long orderId;
+	private long productId;
+	private LocalDate orderDate;
+	private LocalTime orderTime;
 	private String payment_Status;
-	private String order_status = "NOT DELIVERED";
-	private String username;
-	private String address;
-	private String phoneno;
-	private long userid;
-	private long price;
-	private String paymentmethod;
-	private String paymentid;
-	private String refundid;
-	private String refundstatus;
+	private String order_Status = "NOT DELIVERED";
+	private long userId;
+	private String paymentMethod;
+	private String paymentId;
+	private String refundId;
+	private String refundStatus;
+	private String razorpayOrderId;
 }

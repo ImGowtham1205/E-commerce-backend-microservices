@@ -8,7 +8,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import com.example.order_service.configuration.FeignConfig;
-import com.example.order_service.model.Products;
+import com.example.order_service.dto.Products;
+import com.example.order_service.dto.UpdateStockRequest;
 
 @FeignClient(name = "product-service",configuration = FeignConfig.class)
 public interface ProductMicroService {
@@ -17,6 +18,6 @@ public interface ProductMicroService {
 	public Products fetchProductById(@PathVariable long id);
 	
 	@PutMapping("/api/updatestock")
-	public ResponseEntity<String> updateStock(@RequestBody Products product);
+	public ResponseEntity<String> updateStock(@RequestBody UpdateStockRequest stockRequest);
 	
 }

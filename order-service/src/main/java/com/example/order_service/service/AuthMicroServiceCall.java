@@ -1,13 +1,13 @@
 package com.example.order_service.service;
 
-import java.util.List;
-
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
+import com.example.order_service.dto.UserCache;
 import com.example.order_service.feign.AuthMicroService;
-import com.example.order_service.model.UserCache;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -17,27 +17,39 @@ import lombok.extern.slf4j.Slf4j;
 public class AuthMicroServiceCall {
 	
 	private final AuthMicroService authService;
+	private final CacheManager cacheManager;
 	
-	@CircuitBreaker(name = "AUTHSERVICE" , fallbackMethod = "userFallBack")
-	public List<String> getAllBlackListTokens(String token){
-		log.info("Request sent to Auth service to fetch all blacklisted tokens");
-		return authService.getallBlackListTokens(token);
-	}
-	
-	@CircuitBreaker(name = "AUTHSERVICE" , fallbackMethod = "userInfoFallBack")
-	public UserCache userInfo(String token) {
+	@Retry(name = "authService", fallbackMethod = "userInfoFallBack")
+	@CircuitBreaker(name = "authService")
+	public UserCache userInfo() {
 		log.info("Request sent to Auth service to get user info");
-		return authService.userInfo(token);
+		return authService.userInfo();
 	}
 	
-	public List<String> userFallBack(String token,Throwable t) {
-		log.warn("Unable To Fetch Blacklisted Tokens from Auth Service. Returning empty list. Exception: {}", t.getMessage());
-		return List.of();
+	@Retry(name = "redisAuthService", fallbackMethod = "redisUserinfoFallBack")
+	@CircuitBreaker(name = "redisAuthService")
+	public UserCache userInfoFromRedis(String email) {
+		UserCache user = null;
+		log.info("AuthService is down for that reason now request sent to Redis DB to fetch user details for email: " + email);
+		if(cacheManager.getCache("user") != null) {
+			user = cacheManager.getCache("user").get("user:" + email, UserCache.class);
+			if(user != null)
+				return user;
+		}
+		return user;
 	}
 	
-	public UserCache userInfoFallBack(String token,Throwable t) {
+	@SuppressWarnings("unused")
+	private UserCache userInfoFallBack(Throwable t) {
 		UserCache user = new UserCache();
 		log.warn("Auth service is down. Returning empty user info. Error: {}", t.getMessage());
+		return user;
+	}
+	
+	@SuppressWarnings("unused")
+	private UserCache redisUserinfoFallBack(String email, Throwable t) {
+		UserCache user = new UserCache();
+		log.warn("Unable To Fetch User Information from Redis DB for email: {}. Returning empty user info. Error: {}", email, t.getMessage());
 		return user;
 	}
 	
