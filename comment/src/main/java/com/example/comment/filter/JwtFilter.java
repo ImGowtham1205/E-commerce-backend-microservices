@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.example.comment.jwt.JwtService;
-import com.example.comment.service.UserMicroServiceCall;
+import com.example.comment.service.TokenService;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -21,12 +21,12 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Component
-@AllArgsConstructor
 @Slf4j
+@AllArgsConstructor
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-    private final UserMicroServiceCall userService;
+    private final TokenService tokenService;
     
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -45,20 +45,19 @@ public class JwtFilter extends OncePerRequestFilter {
 
         String token = authHeader.substring(7);
    
-        List<String> tokens = userService.getAllBlackListTokens(authHeader);
-        if(tokens != null && tokens.contains(token)) {
-        	log.warn("Token is blacklisted. Proceeding without authentication in Comment service.");
-        	response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid JWT");
-            return;
-        }
-        
         try {
             if (!jwtService.validateToken(token)) {
             	log.warn("Token validation failed. Proceeding without authentication in Comment service.");
                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid JWT");
                 return;
             }
-
+            
+            if(tokenService.isBlackListed(token)) {
+            	log.warn("Token is blacklisted. Proceeding without authentication in Comment service.");
+            	response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid JWT");
+                return;
+            }
+            
             String email = jwtService.extractEmail(token);
             String role = jwtService.extractRole(token);
             

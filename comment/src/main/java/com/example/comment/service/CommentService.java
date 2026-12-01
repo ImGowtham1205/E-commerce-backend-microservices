@@ -25,7 +25,7 @@ public class CommentService {
 	private final CommentRepo commentRepo;
 	private final CacheManager cacheManager;
 	
-	@Cacheable(value = "comment" , key = "'cmtcount:' + #productid" , unless = "#result == null")
+	@Cacheable(value = "comment" , key = "'cmtcount:' + #productid" , unless = "#result == 0")
 	public long getCommentCountForProduct(long productid) {
 		log.info("Fetching comment count for productid: {}", productid);
 		return commentRepo.countByProductid(productid);

@@ -3,6 +3,7 @@ package com.example.comment.controller;
 import java.util.List;
 
 import org.bson.types.ObjectId;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,12 +13,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.example.comment.exception.CommentNotFoundException;
 import com.example.comment.jwt.JwtService;
 import com.example.comment.model.Comment;
-import com.example.comment.model.UserCache;
 import com.example.comment.service.CommentService;
-import com.example.comment.service.UserMicroServiceCall;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.AllArgsConstructor;
@@ -29,16 +27,14 @@ import lombok.extern.slf4j.Slf4j;
 public class CommentController {
 	
 	private final CommentService commentService;
-	private final UserMicroServiceCall userService;
 	private final JwtService jwtService;
 	
 	@PostMapping("/api/user/addcomment")
-	public ResponseEntity<String> addComment(@RequestBody Comment cmt,HttpServletRequest request){
-		String token = request.getHeader("Authorization");
-		UserCache user = userService.userInfo(token);
-		cmt.setUsername(user.getName());
-		
-		log.info("Request sent to service layer to add comment for user: {}", user.getId());
+	public ResponseEntity<String> addComment(@RequestBody Comment cmt, HttpServletRequest request){
+		String token = jwtService.getToken(request);
+		String name = jwtService.extractName(token);
+		cmt.setUsername(name);
+		log.info("Request sent to service layer to add comment for user: {}", jwtService.extractUserId(token));
 		commentService.addComment(cmt);
 		
 		log.info("Added commment for productid ,userid and updating cache happened successfully for productid : {},{}",cmt.getProductid(),cmt.getUserid());
@@ -46,21 +42,22 @@ public class CommentController {
 	}
 	
 	@PutMapping("/api/user/updatecomment")
-	public ResponseEntity<String> updateComment(@RequestBody Comment cmt,HttpServletRequest request){
-		String token = request.getHeader("Authorization");
-		UserCache user = userService.userInfo(token);
-		cmt.setUsername(user.getName());
+	public ResponseEntity<String> updateComment(@RequestBody Comment cmt, HttpServletRequest request){
+		String token = jwtService.getToken(request);
+		String name = jwtService.extractName(token);
+		
+		cmt.setUsername(name);
 		cmt.setReview(cmt.getReview());
 		
-		log.info("Request sent to service layer to update comment for user: {}", user.getId());
+		log.info("Request sent to service layer to update comment for user: {}", jwtService.extractUserId(token));
 		commentService.updateComment(cmt);
 		
-		log.info("updating commment for productid ,userid and updating cache happened successfully for productid : {},{}",cmt.getProductid(),cmt.getUserid());
+		log.info("updating commment for productid, userid and updating cache happened successfully for productid : {},{}",cmt.getProductid(),cmt.getUserid());
 		return ResponseEntity.ok("Comment Updated Successfully");
 	}
 	
 	@DeleteMapping("/api/user/deletecomment/{id}")
-	public ResponseEntity<String> deleteComment(@PathVariable String id) throws CommentNotFoundException{
+	public ResponseEntity<String> deleteComment(@PathVariable String id) {
 		id = id.replace("\"", "").trim();
 		ObjectId objectid = new ObjectId(id);
 		Comment deleteItem = commentService.fetchCommentById(objectid);
@@ -81,11 +78,11 @@ public class CommentController {
 	}
 	
 	@GetMapping("/api/user/getcomments/{productid}")
-	public List<Comment> getCommentsForproduct(@PathVariable long productid){
+	public ResponseEntity<List<Comment>> getCommentsForproduct(@PathVariable long productid){
 		List<Comment> comments = commentService.getCommentForproduct(productid);
 		
 		log.info("Fetched comments happened successfully for productid : {}", productid);
-		return comments;
+		return ResponseEntity.status(HttpStatus.OK).body(comments);
 	}
 	
 	@GetMapping("/api/user/getuserid")

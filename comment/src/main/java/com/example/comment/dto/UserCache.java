@@ -1,4 +1,4 @@
-package com.example.comment.model;
+package com.example.comment.dto;
 
 import java.io.Serializable;
 
