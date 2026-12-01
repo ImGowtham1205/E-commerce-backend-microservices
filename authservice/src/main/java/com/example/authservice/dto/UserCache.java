@@ -1,4 +1,4 @@
-package com.example.authservice.model;
+package com.example.authservice.dto;
 
 import java.io.Serializable;
 

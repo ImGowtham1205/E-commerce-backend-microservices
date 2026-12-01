@@ -6,13 +6,15 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 
+import com.example.authservice.dto.AdminCache;
+import com.example.authservice.dto.UserCache;
 import com.example.authservice.exception.PhoneNumberAlreadyExistsException;
-import com.example.authservice.model.AdminCache;
 import com.example.authservice.model.Admins;
-import com.example.authservice.model.UserCache;
 import com.example.authservice.model.Users;
+import com.example.authservice.model.WarmUp;
 import com.example.authservice.repository.AdminRepo;
 import com.example.authservice.repository.UserRepo;
+import com.example.authservice.repository.WarmUpRepo;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +26,8 @@ public class UsersServiceCache {
 	
 	private final UserRepo userRepo;
     private final AdminRepo adminRepo;
-	
+    private final WarmUpRepo warmRepo;
+    
 	@Cacheable(value = "user", key = "'user:' + #id", unless = "#result == null")
     public UserCache getUserById(long id) {
         Users user = userRepo.findById(id);
@@ -141,5 +144,10 @@ public class UsersServiceCache {
     	return new AdminCache(admin.getId(), admin.getAdminName(), admin.getPhoneno(),
         		admin.getEmail(), admin.getPassword(),admin.getRole());
     }
+    
+    @Cacheable(value = "warm", key = "'warm:' + #email", unless = "#result == null")
+	public WarmUp findByWarmUpEmail(String email) {
+		return warmRepo.findByEmail(email);
+	}
 
 }

@@ -3,10 +3,10 @@ package com.example.authservice.oauth;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
+import com.example.authservice.dto.UserRequest;
 import com.example.authservice.model.AdminOAuthProviders;
 import com.example.authservice.model.Admins;
 import com.example.authservice.model.OAuthProviders;
-import com.example.authservice.model.UserRequest;
 import com.example.authservice.model.Users;
 import com.example.authservice.repository.AdminOAuthProvidersRepo;
 import com.example.authservice.repository.OAuthProvidersRepo;

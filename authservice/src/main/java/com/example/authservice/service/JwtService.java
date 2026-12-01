@@ -33,11 +33,13 @@ public class JwtService {
 	}
 	
 	//This method is use to generate jwt token
-	public String generateToken(String email,String role,long userid) {
+	public String generateToken(String email, String role, long userId, String name) {
 		
 		Map<String,Object> claim = new HashMap<>();
 		claim.put("role", role);
-		claim.put("userid",userid);
+		claim.put("userid", userId);
+		claim.put("name", name);
+		
 		return Jwts.builder()
 				.claims()
 				.add(claim)
@@ -106,6 +108,10 @@ public class JwtService {
     
     public long extractUserId(String token) {
     	return extractClaim(token, claims -> claims.get("userid",Long.class));
+    }
+    
+    public String extractName(String token) {
+    	return extractClaim(token, claims -> claims.get("name", String.class));
     }
     
 }

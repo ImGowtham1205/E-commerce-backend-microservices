@@ -2,13 +2,14 @@ package com.example.authservice.controller;
 
 import java.util.Map;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.example.authservice.model.UserCache;
 import com.example.authservice.model.Users;
 import com.example.authservice.service.JwtService;
 import com.example.authservice.service.UsersService;
@@ -28,7 +29,7 @@ public class UserProfileCompleteController {
 	private final PasswordEncoder encorder;
 		
 	@PutMapping("/api/user/complete-profile")
-	public UserCache profileComplete(@RequestBody Map<String,String> profile
+	public ResponseEntity<String> profileComplete(@RequestBody Map<String,String> profile
 			,HttpServletRequest request) {
 		String password = profile.get("password");
 		String address = profile.get("address");
@@ -43,7 +44,8 @@ public class UserProfileCompleteController {
 		user.setPassword(encorder.encode(password));
 		user.setProfileCompleted(false);
 		log.info("Request sent To service Layer for completing user profile for email: {}", email);
-		return userService.updateUserProfile(user);
+		userService.updateUserProfile(user);
+		return ResponseEntity.status(HttpStatus.OK).body("Profile completed successfully!");
 	}
 	
 }

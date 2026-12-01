@@ -4,9 +4,9 @@ import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 
-import com.example.authservice.model.AdminCache;
+import com.example.authservice.dto.AdminCache;
+import com.example.authservice.dto.UserCache;
 import com.example.authservice.model.Admins;
-import com.example.authservice.model.UserCache;
 import com.example.authservice.model.Users;
 
 import lombok.AllArgsConstructor;

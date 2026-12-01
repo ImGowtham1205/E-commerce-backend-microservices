@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.example.authservice.model.AdminCache;
-import com.example.authservice.model.UserCache;
+import com.example.authservice.dto.AdminCache;
+import com.example.authservice.dto.UserCache;
 import com.example.authservice.model.Users;
 import com.example.authservice.service.AuthenticationService;
 import com.example.authservice.service.JwtService;
@@ -42,16 +42,19 @@ public class LoginController {
 			String role = userdetails.getAuthorities().iterator().next().getAuthority();
 			
 			long userid = 0;
+			String name = "";
 			if(role.equals("ROLE_USER")) {
 				UserCache dbuser = userService.getUser(email);
 				userid = dbuser.getId();
+				name = dbuser.getName();
 			}
 			else if(role.equals("ROLE_ADMIN")) {
 				AdminCache dbuser = userService.getAdmin(email);
 				userid = dbuser.getId();
+				name = dbuser.getAdminName();
 			}	
 			
-			String token = jwtService.generateToken(email, role ,userid);
+			String token = jwtService.generateToken(email, role, userid, name);
 			
 			log.info("User logged in successfully with email and role: " + email + " , " + role);
 			return ResponseEntity.ok(Map.of("token", token, "role", role));

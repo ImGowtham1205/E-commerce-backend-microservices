@@ -22,7 +22,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table( name ="users",
+@Table(name ="users",
 		uniqueConstraints = @UniqueConstraint(columnNames = {"email","phoneno"}),
  		indexes = {
  				@Index(name = "idx_users_email", columnList = "email"),

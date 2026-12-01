@@ -1,5 +1,6 @@
 package com.example.authservice.configuration;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -11,17 +12,12 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
-import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
-import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import com.example.authservice.filter.JwtFilter;
 import com.example.authservice.oauth.OAuth2Service;
 import com.example.authservice.oauth.OAuthSuccessHandler;
-import com.example.authservice.oauth.ProcessOAuth2UsersService;
 
 import lombok.AllArgsConstructor;
 
@@ -32,9 +28,9 @@ public class SecurityConfig {
 	
     private final UserDetailsService user;
     private final JwtFilter filter;
-    private final OAuthSuccessHandler OAuthSuccess;
-    private final OAuth2Service OAuthService;
-    private final ProcessOAuth2UsersService OAuthUserService;
+    private final OAuthSuccessHandler OAuth2Success;
+    private final OAuth2Service OAuth2Service;
+    private final OidcConfig oidc;
         
     @Bean
     SecurityFilterChain securityChain(HttpSecurity http) throws Exception {
@@ -45,15 +41,18 @@ public class SecurityConfig {
                         		"/oauth2/**","/login/oauth2/**").permitAll()
                         .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers("/favicon.ico").permitAll()
+                        .requestMatchers("/auth/api/user/userinfo").hasAnyAuthority("ROLE_USER", "ROLE_WARM")
+                        .requestMatchers("/auth/api/user/{userId}").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN")
                         .requestMatchers("/auth/api/user/**").hasAuthority("ROLE_USER")
+                        .requestMatchers("/auth/api/admin/admininfo").hasAnyAuthority("ROLE_ADMIN", "ROLE_WARM")
                         .requestMatchers("/auth/api/admin/**").hasAuthority("ROLE_ADMIN")
-                        .requestMatchers("/auth/api/gettokens**").hasAnyAuthority("ROLE_USER","ROLE_ADMIN")
                         .anyRequest().authenticated()
                 )
                 .oauth2Login(oauth -> oauth
-                        .userInfoEndpoint(user -> user.userService(OAuthService)
-                        .oidcUserService(oidcUserService()))
-                        .successHandler(OAuthSuccess)
+                        .userInfoEndpoint(user -> user.userService(OAuth2Service)
+                        .oidcUserService(oidc.oidcUserService()))
+                        .successHandler(OAuth2Success)
                 )
                 .formLogin(form -> form.disable())
                 .httpBasic(httpreq -> httpreq.disable())
@@ -65,7 +64,7 @@ public class SecurityConfig {
 
     @Bean
     PasswordEncoder encorder() {
-        return new BCryptPasswordEncoder(12);
+        return new BCryptPasswordEncoder(10);
     }
 
     @Bean
@@ -81,22 +80,10 @@ public class SecurityConfig {
     }
     
     @Bean
-    OAuth2UserService<OidcUserRequest, OidcUser> oidcUserService() {
-
-        OidcUserService delegate = new OidcUserService();
-
-        return userRequest -> {
-
-            OidcUser oidcUser = delegate.loadUser(userRequest);
-
-            String email = oidcUser.getEmail();
-            String name = oidcUser.getFullName();
-            String provider = userRequest.getClientRegistration().getRegistrationId().toUpperCase();
-            String providerid = oidcUser.getSubject();
-            
-            OAuthUserService.processOAuthUsers(email, name, provider, providerid);
-            
-            return oidcUser;
-        };
-    } 
+    FilterRegistrationBean<JwtFilter> filterRegistrationBean(JwtFilter filter){
+    	FilterRegistrationBean<JwtFilter> registration = new FilterRegistrationBean<>(filter);
+    	registration.setEnabled(false);
+    	return registration;
+    }
+    
 }

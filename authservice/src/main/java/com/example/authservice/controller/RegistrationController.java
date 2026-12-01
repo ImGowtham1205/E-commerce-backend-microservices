@@ -83,6 +83,6 @@ public class RegistrationController {
 			registrationService.registerAdmin(admin);
 		}
 		return ResponseEntity.status(HttpStatus.CREATED)
-				.body(role+" Account Created Successfully");
+				.body(role + " Account Created Successfully");
 	}
 }

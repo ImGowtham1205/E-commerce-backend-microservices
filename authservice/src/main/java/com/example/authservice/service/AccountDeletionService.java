@@ -1,13 +1,14 @@
 package com.example.authservice.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.authservice.dto.AdminRequest;
+import com.example.authservice.dto.UserRequest;
 import com.example.authservice.exception.EmailNotExistsException;
 import com.example.authservice.exception.PasswordNotMatchException;
-import com.example.authservice.model.AdminRequest;
 import com.example.authservice.model.Admins;
-import com.example.authservice.model.UserRequest;
 import com.example.authservice.model.Users;
 
 import lombok.AllArgsConstructor;
@@ -21,9 +22,8 @@ public class AccountDeletionService {
 	private final UsersService userService;
 	private final PasswordService passwordService;
 	private final BlackListTokenService blackListTokenService;
-	private final MailService mailService;
-	private final UserCleanupService userCleanupService;
-
+	private final ApplicationEventPublisher eventPublisher;
+	
 	@Transactional
 	public Users userAccountDeletion(String email, String password, String token) {
 		Users user = userService.getUserEntity(email);
@@ -33,11 +33,9 @@ public class AccountDeletionService {
 		}
 			
 		if (passwordService.checkCurrentPassword(user, password)) {
-			userCleanupService.deleteCart(user.getId());
-			userCleanupService.deleteComment(user.getId());
 			Users deletedUser = userService.deleteByUserEmail(email);
 			blackListTokenService.blackListToken(token);
-			mailService.userAccountDeletionMail(new UserRequest(user.getId(),user.getEmail(),user.getName()));
+			eventPublisher.publishEvent(new AccountEvents.UserDeleted(new UserRequest(user.getId(), email, user.getName())));
 			return deletedUser;
 			
 		} 
@@ -55,7 +53,7 @@ public class AccountDeletionService {
 		if (passwordService.checkCurrentPassword(admin, password)) {
 			Admins deletedAdmin = userService.deleteByAdminEmail(email);
 			blackListTokenService.blackListToken(token);
-			mailService.adminAccountDeletionMail(new AdminRequest(admin.getId(),admin.getEmail(),admin.getAdminName()));
+			eventPublisher.publishEvent(new AccountEvents.AdminDeleted(new AdminRequest(admin.getId(), email, admin.getAdminName())));
 			return deletedAdmin;
 			
 		} else

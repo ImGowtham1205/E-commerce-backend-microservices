@@ -1,4 +1,4 @@
-package com.example.authservice.model;
+package com.example.authservice.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,8 +10,6 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AdminForgotPasswordRequest {
-	
 	private AdminRequest admin;
 	private String otp;
-	
 }

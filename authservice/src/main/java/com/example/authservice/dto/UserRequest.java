@@ -1,4 +1,4 @@
-package com.example.authservice.model;
+package com.example.authservice.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -9,10 +9,8 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class AdminRequest {
-	
-	private Long id;
+public class UserRequest {
+	private long id;
 	private String email;
 	private String name;
-	
 }

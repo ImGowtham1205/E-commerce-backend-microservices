@@ -36,7 +36,13 @@ public class JwtFilter extends OncePerRequestFilter{
 	    String path = request.getRequestURI();
 	    log.info("Request Path in Auth Service : {}", path);
 	    
-	    if (path.startsWith("/oauth2") || path.startsWith("/login/oauth2")) {
+	    if (path.startsWith("/oauth2") || path.startsWith("/login/oauth2") ||
+	    	path.startsWith("/auth/login") || path.startsWith("/auth/forgot-password") ||
+	    	path.startsWith("/auth/register") || path.startsWith("/auth/reset-password") ||
+	    	path.startsWith("/actuator/") || path.startsWith("/error") ||
+	    	path.startsWith("/favicon.ico")) {
+	    	
+	    	log.info("Filter ByPass For This Request Path In Auth Service : {}", path);
 	        filterChain.doFilter(request, response);
 	        return;
 	    }
@@ -47,16 +53,15 @@ public class JwtFilter extends OncePerRequestFilter{
 
 	    if(authheader != null && authheader.startsWith("Bearer ")) {
 	        token = authheader.substring(7);
-
-	        if (blackListService.isBlackListed(token)) {
-	        	log.error("Token is blacklisted in Auth Service: {}", token);
-	            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Token is invalidated");
-	            return;
-	        }
-
 	        email = jwtService.extractEmail(token);
 	    }
-
+	    
+	    if (blackListService.isBlackListed(token)) {
+        	log.error("Token is blacklisted in Auth Service: {}", token);
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Token is invalidated");
+            return;
+        }
+	    
 	    if(email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 	        UserDetails userdetails = userService.loadUserByUsername(email);
 

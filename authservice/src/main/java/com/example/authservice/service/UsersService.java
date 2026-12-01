@@ -5,11 +5,12 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import com.example.authservice.model.AdminCache;
+import com.example.authservice.dto.AdminCache;
+import com.example.authservice.dto.UserCache;
 import com.example.authservice.model.Admins;
-import com.example.authservice.model.UserCache;
 import com.example.authservice.model.UserPrincipal;
 import com.example.authservice.model.Users;
+import com.example.authservice.model.WarmUp;
 import com.example.authservice.repository.AdminRepo;
 import com.example.authservice.repository.UserRepo;
 
@@ -24,6 +25,7 @@ public class UsersService implements UserDetailsService {
     private final UserRepo userRepo;
     private final AdminRepo adminRepo;
     private final UsersServiceCache usersServiceCache;
+    
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
 
@@ -34,6 +36,10 @@ public class UsersService implements UserDetailsService {
         AdminCache admin = getAdmin(email);
         if (admin != null)
             return new UserPrincipal(admin);
+        
+        WarmUp warm = findByWarmUpEmail(email);
+        if(warm != null)
+        	return new UserPrincipal(warm);
 
         throw new UsernameNotFoundException("User Not Found");
     }
@@ -92,5 +98,9 @@ public class UsersService implements UserDetailsService {
     	log.info("Deleting admin by email request sent to cache method: {}", email);
         return usersServiceCache.deleteByAdminEmail(email);
     }
-     
+    
+    public WarmUp findByWarmUpEmail(String email) {
+    	return usersServiceCache.findByWarmUpEmail(email);
+    }
+    
 }

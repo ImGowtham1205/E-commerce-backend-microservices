@@ -1,5 +1,6 @@
 package com.example.authservice.controller;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,23 +25,29 @@ public class AccountDeletionController {
 	private final AccountDeletionService accountDeletionService;
 
 	@DeleteMapping("/api/user/accountdeletion")
-	public Users userAccountDelete(HttpServletRequest request, @RequestBody Users user) {
+	public ResponseEntity<String> userAccountDelete(HttpServletRequest request, @RequestBody Users user) {
 		
 		String password = user.getPassword();
 		String token = jwtService.getToken(request);
 		String email = jwtService.extractEmail(token);
 		
 		log.info("Request sent to service layer for to deleting User account deletion: " + email);
-		return accountDeletionService.userAccountDeletion(email, password, token);
+		Users deletedUser = accountDeletionService.userAccountDeletion(email, password, token);
+		String response = deletedUser != null ? "Account deleted successfully" : "Failed to delete account";
+		int status = deletedUser != null ? 202 : 406;
+		return ResponseEntity.status(status).body(response);
 	}
 
 	@DeleteMapping("/api/admin/accountdeletion")
-	public Admins adminAccountDelete(HttpServletRequest request, @RequestBody Admins admin) {
+	public ResponseEntity<String> adminAccountDelete(HttpServletRequest request, @RequestBody Admins admin) {
 		String password = admin.getPassword();
 		String token = jwtService.getToken(request);
 		String email = jwtService.extractEmail(token);
 		
 		log.info("Request sent to service layer for to deleting Admin account deletion: " + email);
-		return accountDeletionService.adminAccountDeletion(email, password, token);
+		Admins deletedAdmin = accountDeletionService.adminAccountDeletion(email, password, token);
+		String response = deletedAdmin != null ? "Account deleted successfully" : "Failed to delete account";
+		int status = deletedAdmin != null ? 202 : 406;
+		return ResponseEntity.status(status).body(response);
 	}
 }

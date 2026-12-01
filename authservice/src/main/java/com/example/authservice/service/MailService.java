@@ -3,10 +3,10 @@ package com.example.authservice.service;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
-import com.example.authservice.model.AdminForgotPasswordRequest;
-import com.example.authservice.model.AdminRequest;
-import com.example.authservice.model.UserForgotPasswordRequest;
-import com.example.authservice.model.UserRequest;
+import com.example.authservice.dto.AdminForgotPasswordRequest;
+import com.example.authservice.dto.AdminRequest;
+import com.example.authservice.dto.UserForgotPasswordRequest;
+import com.example.authservice.dto.UserRequest;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -71,11 +71,11 @@ public class MailService {
 	public void userAccountDeletionMail(UserRequest user) {
 		kafkaTemplate.send("user.deleted",user.getId(),user).whenComplete((result,ex) -> {
 			if (ex != null) 
-				log.error("Failed To Send user Deleted Event For Email : "+user.getEmail()+
+				log.error("Failed To Send user Deleted Event For Email : " + user.getEmail()+
 						" To MailService : " + ex.getMessage());
             else 
-            	log.info("User Deleted Event is Acutally Delivered For Email : "+user.getEmail()
-				+" To MailService Partition : "+result.getRecordMetadata().partition());
+            	log.info("User Deleted Event is Acutally Delivered For Email : " + user.getEmail()
+				+ " To MailService Partition : "+result.getRecordMetadata().partition());
 		});
 	}
 	

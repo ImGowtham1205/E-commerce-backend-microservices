@@ -1,4 +1,4 @@
-package com.example.authservice.model;
+package com.example.authservice.dto;
 
 import java.io.Serializable;
 
@@ -12,7 +12,7 @@ import lombok.Setter;
 @Setter
 @Getter
 public class AdminCache implements Serializable {
- 
+	
 	private static final long serialVersionUID = 1699588068536792416L;
 	
 	private Long id;
