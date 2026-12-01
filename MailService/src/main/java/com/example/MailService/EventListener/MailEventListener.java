@@ -3,11 +3,12 @@ package com.example.MailService.EventListener;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-import com.example.MailService.model.AdminForgotPasswordRequest;
-import com.example.MailService.model.AdminRequest;
-import com.example.MailService.model.OrdersRequest;
-import com.example.MailService.model.UserForgotPasswordRequest;
-import com.example.MailService.model.UserRequest;
+import com.example.MailService.dto.AdminForgotPasswordRequest;
+import com.example.MailService.dto.AdminRequest;
+import com.example.MailService.dto.OrderRequest;
+import com.example.MailService.dto.PaymentVerificationFailedRequest;
+import com.example.MailService.dto.UserForgotPasswordRequest;
+import com.example.MailService.dto.UserRequest;
 import com.example.MailService.service.MailService;
 
 import lombok.AllArgsConstructor;
@@ -57,15 +58,21 @@ public class MailEventListener {
 	}
 	
 	@KafkaListener(topics = "order.created", groupId = "mail-service-group")
-	public void orderConfirmationMail(OrdersRequest request) {
-		mailService.orderConfirmationMail(request.getProduct(), request.getUser(), request.getOrder());
-		log.info("Order Created Mail Sent Successfully From Mail Servive For Email : " + request.getUser().getEmail());
+	public void orderConfirmationMail(OrderRequest request) {
+		mailService.orderConfirmationMail(request);
+		log.info("Order Created Mail Sent Successfully From Mail Servive For Email : " + request.getEmail());
 	}
 	
 	@KafkaListener(topics = "order.cancelled", groupId = "mail-service-group")
-	public void orderCancellationMail(OrdersRequest request) {
-		mailService.orderCancellationMail(request.getProduct(), request.getUser(), request.getOrder());
-		log.info("Order Cancelled Mail Sent Successfully From Mail Servive For Email : " + request.getUser().getEmail());
+	public void orderCancellationMail(OrderRequest request) {
+		mailService.orderCancellationMail(request);
+		log.info("Order Cancelled Mail Sent Successfully From Mail Servive For Email : " + request.getEmail());
+	}
+	
+	@KafkaListener(topics = "payment.verification-failed", groupId = "mail-service-group")
+	public void paymentVerificationFailMail(PaymentVerificationFailedRequest request) {
+		mailService.paymentVerificationFailedMail(request);
+		log.info("Order Cancelled Mail Sent Successfully From Mail Servive For Email : " + request.getEmail());
 	}
 	
 }

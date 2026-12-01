@@ -1,4 +1,4 @@
-package com.example.MailService.model;
+package com.example.MailService.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -9,9 +9,9 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class UserForgotPasswordRequest {
+public class AdminForgotPasswordRequest {
 	
-    private UserRequest user;
-    private String otp;
-    
+	private String otp;
+	private AdminRequest admin;
+	
 }

@@ -1,4 +1,4 @@
-package com.example.MailService.model;
+package com.example.MailService.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

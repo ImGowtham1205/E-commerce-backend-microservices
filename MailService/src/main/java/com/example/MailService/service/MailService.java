@@ -2,13 +2,13 @@ package com.example.MailService.service;
 
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
-import com.example.MailService.model.AdminRequest;
-import com.example.MailService.model.Orders;
-import com.example.MailService.model.Products;
-import com.example.MailService.model.UserCache;
-import com.example.MailService.model.UserRequest;
+import com.example.MailService.dto.AdminRequest;
+import com.example.MailService.dto.OrderRequest;
+import com.example.MailService.dto.PaymentVerificationFailedRequest;
+import com.example.MailService.dto.UserRequest;
 
 import lombok.AllArgsConstructor;
 
@@ -18,11 +18,12 @@ public class MailService {
 	
 	private final JavaMailSender sender;
 	
+	@Async("emailExecutor")
 	public void accountCreationMail(UserRequest user) {
 		
 		String subject = "Welcome to AzCart – Your Account Has Been Created Successfully 🎉";
 		String receiver = user.getEmail();
-		String body = "Dear "+user.getName()+",\r\n"
+		String body = "Dear " + user.getName()+",\r\n"
 				+ "\r\n"
 				+ "Welcome to AzCart!\r\n"
 				+ "\r\n"
@@ -45,18 +46,19 @@ public class MailService {
 		send(receiver, subject, body);
 	}
 	
+	@Async("emailExecutor")
 	public void forgotPasswordMail(UserRequest user,String otp) {
 		String subject = "AZCART – Reset Your Password";
 		String receiver =  user.getEmail();
 		String url = "http://localhost:5173/reset-password";
-		String body = "Hello "+user.getName()+",\r\n"
+		String body = "Hello " + user.getName()+",\r\n"
 				+ "\r\n"
 				+ "We received a request to reset your AZCART account password.\r\n"
 				+ "\r\n"
 				+ "To create a new password, please click the link below:\r\n"
-				+ url+"\r\n"
+				+ url + "\r\n"
 				+ "\r\n"
-				+ "Your One-Time Password (OTP) for resetting your password is: "+otp+"\r\n"
+				+ "Your One-Time Password (OTP) for resetting your password is: " + otp + "\r\n"
 				+ "For your security, this link and otp will expire in 15 minutes and can be used only once.\r\n"
 				+ "\r\n"
 				+ "If you did not request a password reset, please ignore this email. Your account will remain secure.\r\n"
@@ -78,19 +80,20 @@ public class MailService {
 		send(receiver, subject, body);
 	}
 	
+	@Async("emailExecutor")
 	public void forgotPasswordMail(AdminRequest admin,String otp) {
 		
 		String subject = "AZCART – Reset Your Password";
 		String receiver =  admin.getEmail();
 		String url = "http://localhost:5173/reset-password";
-		String body = "Hello "+admin.getName()+",\r\n"
+		String body = "Hello " + admin.getName()+",\r\n"
 				+ "\r\n"
 				+ "We received a request to reset your AZCART account password.\r\n"
 				+ "\r\n"
 				+ "To create a new password, please click the link below:\r\n"
-				+ url+"\r\n"
+				+ url + "\r\n"
 				+ "\r\n"
-				+ "Your One-Time Password (OTP) for resetting your password is: "+otp+"\r\n"
+				+ "Your One-Time Password (OTP) for resetting your password is: " + otp + "\r\n"
 				+ "For your security, this link and otp will expire in 15 minutes and can be used only once.\r\n"
 				+ "\r\n"
 				+ "If you did not request a password reset, please ignore this email. Your account will remain secure.\r\n"
@@ -111,12 +114,13 @@ public class MailService {
 		
 		send(receiver, subject, body);
 	}
-
+	
+	@Async("emailExecutor")
 	public void userAccountDeletionMail(UserRequest user) {
 			
 		String subject = "Confirmation of Account Deletion";
 		String reciever = user.getEmail();
-		String body = "Dear Valued Customer "+user.getName()+",\r\n"
+		String body = "Dear Valued Customer " + user.getName() + ",\r\n"
 				+ "\r\n"
 				+ "We are writing to confirm that your account associated with this email address has been successfully deleted from our system, as per your request.\r\n"
 				+ "\r\n"
@@ -135,11 +139,12 @@ public class MailService {
 		send(reciever, subject, body);
 	}
 	
+	@Async("emailExecutor")
 	public void adminAccountDeletionMail(AdminRequest admin) {
 	
 		String subject = "Admin Account Deletion Notification";
 		String receiver = admin.getEmail();
-		String body = "Dear Administrator "+admin.getName()+",\r\n"
+		String body = "Dear Administrator " + admin.getName() + ",\r\n"
 				+ "\r\n"
 				+ "This email is to inform you that a user account has been successfully deleted from the system following a valid deletion request.\r\n"
 				+ "\r\n"
@@ -158,24 +163,25 @@ public class MailService {
 		send(receiver, subject, body);
 	}
 	
-	public void orderConfirmationMail(Products product, UserCache user, Orders order) {
+	@Async("emailExecutor")
+	public void orderConfirmationMail(OrderRequest request) {
 		
 		String subject = "Order Confirmation – Your Order Has Been Successfully Placed";
-		String receiver = user.getEmail();
-		String body = "Dear " + user.getName()+",\r\n"
+		String receiver = request.getEmail();
+		String body = "Dear " + request.getUserName()+",\r\n"
 				+ "\r\n"
 				+ "Thank you for shopping with AzCart. We are pleased to confirm that your order has been successfully placed and is currently being processed.\r\n"
 				+ "\r\n"
 				+ "Order Details:\r\n"
-				+ "Order ID: "+order.getOrderid()+"\r\n"
-				+ "Order Date: "+order.getOrderdate()+"\r\n"
-				+ "Total Amount: ₹"+product.getPrice()+"\r\n"
+				+ "Order ID: " + request.getOrderId()+"\r\n"
+				+ "Order Date: " + request.getOrderDate()+"\r\n"
+				+ "Total Amount: ₹" + request.getProductPrice()+"\r\n"
 				+ "\r\n"
 				+ "Delivery Address:\r\n"
-				+ user.getAddress()+"\r\n"
+				+ request.getAddress()+"\r\n"
 				+ "\r\n"
 				+ "Item Ordered:\r\n"
-				+ product.getProductname()+"\r\n"
+				+ request.getProductName()+"\r\n"
 				+ "\r\n"
 				+ "You will receive further updates once your order has been shipped.\r\n"
 				+ "If you have any questions or require assistance, please contact our support team at support@azcart.noreply@gmail.com.\r\n"
@@ -188,11 +194,12 @@ public class MailService {
 		send(receiver, subject, body);
 	}
 	
+	@Async("emailExecutor")
 	public void adminAccountCreationMail(AdminRequest admin) {
 		
 		String subject = "Welcome to AzCart Admin Panel – Account Created Successfully 🎉";
 		String receiver = admin.getEmail();
-		String body = "Dear "+admin.getName()+",\r\n"
+		String body = "Dear " + admin.getName()+",\r\n"
 				+ "\r\n"
 				+ "Welcome to the AzCart Admin Panel!\r\n"
 				+ "\r\n"
@@ -213,20 +220,21 @@ public class MailService {
 
 		send(receiver, subject, body);
 	}
-
-	public void orderCancellationMail(Products product, UserCache user, Orders order) {
+	
+	@Async("emailExecutor")
+	public void orderCancellationMail(OrderRequest request) {
 		
 		String subject = "Order Cancelled – Your AzCart Order Has Been Cancelled";
-		String receiver = user.getEmail();
-		String body = "Dear "+user.getName()+",\r\n"
+		String receiver = request.getEmail();
+		String body = "Dear " + request.getUserName() +",\r\n"
 				+ "\r\n"
 				+ "We would like to inform you that your order has been successfully cancelled as per your request.\r\n"
 				+ "\r\n"
 				+ "Order Details:\r\n"
-				+ "Order ID: "+order.getOrderid()+"\r\n"
-				+ "Order Date: "+order.getOrderdate()+"\r\n"
-				+ "Cancelled Item: "+product.getProductname()+"\r\n"
-				+ "Amount: ₹"+product.getPrice()+"\r\n"
+				+ "Order ID: " + request.getOrderId() + "\r\n"
+				+ "Order Date: " + request.getOrderDate() + "\r\n"
+				+ "Cancelled Item: " + request.getProductName() + "\r\n"
+				+ "Amount: ₹" + request.getProductPrice( )+ "\r\n"
 				+ "\r\n"
 				+ "If a payment was made for this order, the refund (if applicable) will be processed to your original payment method within 5–7 business days.\r\n"
 				+ "\r\n"
@@ -237,6 +245,26 @@ public class MailService {
 				+ "Sincerely,\r\n"
 				+ "AzCart Team\r\n";
 		
+		send(receiver, subject, body);
+	}
+	
+	@Async("emailExecutor")
+	public void paymentVerificationFailedMail(PaymentVerificationFailedRequest request) {
+		String subject = "Verification Failed - Your AzCart Payment Verification Has Been Failed";
+		String receiver = request.getEmail();
+		String body = "Dear "+ request.getName() + ",\r\n"
+				+ "\r\n"
+				+ "Payment Details:\r\n"
+				+ "RazorPay Order ID: " + request.getRazorpayOrderId() + "\r\n"
+				+ "RazorPay Payment ID : " + request.getRazorpayPaymentId() + "\r\n"
+				+ "\r\n"
+				+ "Unable to verify payment at this moment. We will verify and confirm your order later."
+				+ "please Share The Payment Details And Proof Of Amount Deteched From Your Account To support team immediately at supportazcart.noreply@gmail.com."
+				+ "If a payment was made for this order, the refund (if applicable) will be processed to your original payment method within 5–7 business days.\r\n"
+				+ "We hope to serve you again soon.\r\n"
+				+ "\r\n"
+				+ "Sincerely,\r\n"
+				+ "AzCart Team\r\n";
 		send(receiver, subject, body);
 	}
 	
