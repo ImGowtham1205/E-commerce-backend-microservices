@@ -6,7 +6,7 @@ Services talk to each other through **OpenFeign** (synchronous) and **Apache Kaf
 
 > **Status:** Under active development. It runs locally; it is not deployed yet.
 > **Frontend:** The React frontend is not part of this repository. It is expected at `http://localhost:5173`.
->  FrontEnd Repository For This Project : https://github.com/ImGowtham1205/E-Commerce-Frontend.git
+FrontEnd Repository For This Project : https://github.com/ImGowtham1205/E-Commerce-Frontend.git
 
 ---
 
@@ -60,7 +60,7 @@ Services talk to each other through **OpenFeign** (synchronous) and **Apache Kaf
                          └─────────────────┘
 ```
 
-Every request goes through the gateway, which checks the `Authorization: Bearer <token>` header, refreshes tokens that are close to expiring (returned in the `X-Auth-Token` response header), and forwards the user's id and role to downstream services.
+Every request goes through the gateway, which applies rate limiting, checks the `Authorization: Bearer <token>` header, refreshes tokens that are close to expiring (returned in the `X-Auth-Token` response header), and forwards the user's id and role to downstream services. Each service also validates the JWT itself and checks the token blacklist in Redis.
 
 All services except the Service Registry also send trace data to **Zipkin** (`localhost:9411`), so you can follow one request across the gateway, the services, and Kafka. See [Distributed Tracing](#-distributed-tracing-zipkin). Their JSON log files are shipped to **Grafana Loki** by **Grafana Alloy**, so logs from all services can be searched in one place. See [Centralized Logging](#-centralized-logging-grafana).
 
@@ -92,7 +92,7 @@ Redis (`localhost:6379`) is used for caching by the gateway, auth, product, cart
 - **Language / Runtime:** Java 21
 - **Framework:** Spring Boot 4.0.x, Spring Cloud 2025.1.x
 - **Security:** Spring Security, JWT (jjwt 0.12.6), OAuth2 client (Google, Amazon), BCrypt
-- **Microservices:** Netflix Eureka, Spring Cloud Gateway, OpenFeign, Resilience4j (circuit breaker and time limiter)
+- **Microservices:** Netflix Eureka, Spring Cloud Gateway, OpenFeign, Resilience4j (circuit breaker, retry, time limiter, rate limiter)
 - **Messaging:** Apache Kafka
 - **Databases:** MySQL (Spring Data JPA / Hibernate), MongoDB (Spring Data MongoDB)
 - **Caching:** Redis
@@ -113,7 +113,7 @@ Redis (`localhost:6379`) is used for caching by the gateway, auth, product, cart
 - Buy products and pay with **Razorpay**; cancel orders
 - Add, edit, and delete product comments
 - Forgot/reset/change password with email OTP
-- Email notifications for signup, password reset, orders, and account deletion
+- Email notifications for signup, password reset, orders, failed payment verification, and account deletion
 
 ### 🛠 Admin
 - Register with a secret admin key
@@ -124,9 +124,11 @@ Redis (`localhost:6379`) is used for caching by the gateway, auth, product, cart
 ### ⚙️ Platform
 - Stateless JWT authentication, 30-minute tokens with automatic refresh at the gateway
 - Role-based access (`ROLE_USER`, `ROLE_ADMIN`)
-- Logout token blacklist
+- Logout token blacklist stored in MySQL and cached in Redis, checked by every service
 - Redis caching with dedicated cache service classes
-- Circuit breakers and time limits on inter-service calls
+- Circuit breakers, retries with exponential backoff, and time limits on inter-service calls and Redis lookups
+- Rate limiting at the gateway: 10 requests per second per IP on public endpoints and 15 requests per second per user on protected endpoints (extra requests get `429 Too Many Requests`)
+- Startup warm-up of the gateway and services (database, Redis, password hashing, JWT, and the main APIs) so the first real requests are fast
 - Event-driven cleanup: deleting a user or product removes related cart items and comments through Kafka
 - Distributed tracing with Micrometer Tracing and Zipkin, including Kafka messages
 - Centralized JSON logging with Grafana, Loki, and Alloy, with a link from a log line to its Zipkin trace
@@ -146,7 +148,12 @@ Redis (`localhost:6379`) is used for caching by the gateway, auth, product, cart
 | `admin.deleted` | authservice | MailService |
 | `order.created` | order-service | MailService |
 | `order.cancelled` | order-service | MailService |
+| `payment.verification-failed` | order-service | MailService |
 | `product.deleted` | product-service | cart-service, comment |
+
+- Each service creates the topics it uses when it starts, with **3 partitions and replication factor 2**. Both Kafka brokers must therefore be running before you start the services (see Step 3).
+- Messages that keep failing are retried and then moved to dead-letter topics whose names end in `.DLT`.
+- `cart-service` and `comment` read from the **latest** offset, so they only receive events published while they are running.
 
 ---
 
@@ -460,13 +467,13 @@ docker ps
 
 You should see `kafka0` and `kafka1` with status `Up`.
 
-**3.4** (Optional) Confirm the cluster responds. The topic list is empty until the services publish their first events, because topics are created automatically on first use:
+**3.4** (Optional) Confirm the cluster responds. The topic list stays empty until you start the services, because each service creates its own topics (3 partitions, replication factor 2) at startup:
 
 ```bash
 docker exec -it kafka0 /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka0:19092 --list
 ```
 
-> **Keep both brokers running.** With two controller nodes, the cluster needs both of them to agree. If you stop one broker, the other cannot accept new messages until the first one is back.
+> **Keep both brokers running.** With two controller nodes, the cluster needs both of them to agree. If you stop one broker, the other cannot accept new messages until the first one is back. The services also create their topics with replication factor 2, so both brokers must be running before you start them.
 
 ---
 
@@ -1087,6 +1094,8 @@ cd service-registry; .\mvnw.cmd spring-boot:run
 
 The first start of each service downloads dependencies, so it takes a few minutes.
 
+> **Tip:** When the gateway starts, it sends warm-up requests (login, forgot password, user and admin info) to the other services. If you start the gateway before them, you may see harmless `Warm-up ... failed` warnings in its log. To avoid them, start the gateway after the other services.
+
 ### Step 10: Verify everything is running
 
 1. Open the Eureka dashboard: **http://localhost:8761**. You should see `API-GATEWAY`, `AUTHSERVICE`, `PRODUCT-SERVICE`, `CART-SERVICE`, `ORDER-SERVICE`, `COMMENT`, and `MAILSERVICE` listed as **UP**.
@@ -1204,11 +1213,11 @@ Base URL: `http://localhost:8765`. Paths below include the service prefix used b
 | GET | `/oauth2/authorization/google` | Public | Start Google login (Amazon works the same way) |
 | GET | `/api/user/home` · `/api/admin/home` | User / Admin | Home data |
 | GET | `/api/user/userinfo` · `/api/admin/admininfo` | User / Admin | Current account info |
+| GET | `/api/user/{userId}` | User / Admin | Get a user by id (used by other services) |
 | PUT | `/api/user/complete-profile` | User | Complete profile after OAuth signup |
 | PUT | `/api/user/changepassword` · `/api/admin/changepassword` | User / Admin | Change password |
 | POST | `/api/user/logout` · `/api/admin/logout` | User / Admin | Log out (token is blacklisted) |
 | DELETE | `/api/user/accountdeletion` · `/api/admin/accountdeletion` | User / Admin | Delete account |
-| GET | `/api/getallblacklisttokens` | Authenticated | List blacklisted tokens |
 
 ### Product Service — `/product-service/api`
 
@@ -1242,7 +1251,7 @@ Base URL: `http://localhost:8765`. Paths below include the service prefix used b
 | POST | `/api/user/purchase/{productid}` | User | Place an order |
 | GET | `/api/user/fetchorder` | User | My orders |
 | GET | `/api/admin/fetchorders` | Admin | All orders |
-| DELETE | `/api/user/cancelorder/{orderid}` | User | Cancel an order |
+| PUT | `/api/user/cancelorder/{orderid}` | User | Cancel an order |
 
 ### Comment Service — `/comment`
 
@@ -1268,6 +1277,9 @@ Base URL: `http://localhost:8765`. Paths below include the service prefix used b
 | Services missing from the Eureka dashboard | Start `service-registry` first and wait for it to be ready. |
 | Kafka `Connection refused` / `node -1 disconnected` warnings | Kafka containers are not running, or ports `9092` / `9094` are blocked. Check `docker ps`. |
 | Kafka stops accepting messages after one broker was stopped | The two-node cluster needs both brokers up. Start both with `docker compose -f docker/kafka-compose.yml up -d`. |
+| `429 Too Many Requests` | The gateway rate limit was exceeded (10 requests per second per IP on public endpoints, 15 per second per user on protected ones). Slow down, or change `resilience4j.ratelimiter.configs.*` in `api-gateway/src/main/resources/application.properties`. |
+| Topic creation errors or `InvalidReplicationFactorException` at startup | Topics use replication factor 2, so both brokers (`9092` and `9094`) must be running. Start them with `docker compose -f docker/kafka-compose.yml up -d`, then restart the service. |
+| `Warm-up ... failed` warnings in the gateway log | The gateway sends sample requests to the other services at startup. If they are not running yet, the warm-up fails and is only logged. Start the gateway after the other services. |
 | `Communications link failure` (MySQL) | MySQL is not running or still starting. Check `docker ps` (Option B) or your MySQL service (Option A). |
 | `MongoTimeoutException` / cannot connect to `localhost:27017` | MongoDB is not running. Start the service (Option A) or the `azcart-mongo` container (Option B). |
 | Redis `Connection refused` | Redis is not running on `6379`. Start the `azcart-redis` container. |
@@ -1316,12 +1328,14 @@ Each service follows the same layout: `controller`, `service`, `repository`, `mo
 
 ## 🧠 Engineering Highlights
 
-- **Gateway-level security:** one global filter validates JWTs, refreshes tokens near expiry, and passes `X-User-Id` and `X-User-Role` to downstream services.
+- **Gateway-level security and rate limiting:** one global filter rate-limits requests (per IP for public endpoints, per user for protected ones), validates JWTs, refreshes tokens near expiry, and passes `X-User-Id` and `X-User-Role` to downstream services. Each service also validates the JWT itself.
+- **Token blacklist in Redis:** logging out saves the token in MySQL and in the Redis cache `blacklisttokens`, and every service checks Redis directly instead of calling the auth service.
+- **Startup warm-up:** the services warm their database, Redis, password hashing, and JWT code at startup, and the gateway sends sample requests through itself, so the first real requests are not slow.
 - **Event-driven cleanup:** deleting a user or product publishes a Kafka event, and the cart and comment services clean up their own data.
 - **Caching done carefully:** cache logic lives in separate `*CacheService` classes so Spring's `@Cacheable` / `@CacheEvict` proxies are not bypassed by self-invocation.
 - **Observability:** Micrometer Tracing sends spans from the gateway, services, and Kafka consumers/producers to Zipkin, so one request can be followed end to end.
 - **Centralized logging:** services write structured JSON logs, Grafana Alloy ships them to Loki, and Grafana lets you search by service and level and jump from a log line to its Zipkin trace.
-- **Resilience:** Resilience4j circuit breakers and time limiters protect service-to-service and mail calls.
+- **Resilience:** Resilience4j circuit breakers, retries with exponential backoff, and time limiters protect Feign calls and Redis lookups.
 - **Kafka error handling:** consumers use `ErrorHandlingDeserializer`, retry failed messages 3 times with a 3-second backoff, and then publish them to a dead-letter topic so one bad message does not block the topic.
 - **Separate user and admin flows:** distinct entities, endpoints, OTP flows, and OAuth provider tables for users and admins.
 
