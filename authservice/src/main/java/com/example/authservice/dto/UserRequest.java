@@ -10,7 +10,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @NoArgsConstructor
 public class UserRequest {
-	private long id;
+	private Long id;
 	private String email;
 	private String name;
 }

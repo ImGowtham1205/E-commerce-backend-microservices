@@ -18,7 +18,7 @@ public class OidcConfig {
 	private final ProcessOAuth2UsersService OAuth2UserService;
 	
 	@Bean
-    OAuth2UserService<OidcUserRequest, OidcUser> oidcUserService() {
+    public OAuth2UserService<OidcUserRequest, OidcUser> oidcUserService() {
 
         OidcUserService delegate = new OidcUserService();
 

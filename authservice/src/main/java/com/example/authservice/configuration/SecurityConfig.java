@@ -17,7 +17,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import com.example.authservice.filter.JwtFilter;
 import com.example.authservice.oauth.OAuth2Service;
-import com.example.authservice.oauth.OAuthSuccessHandler;
+import com.example.authservice.oauth.OAuth2SuccessHandler;
 
 import lombok.AllArgsConstructor;
 
@@ -28,7 +28,7 @@ public class SecurityConfig {
 	
     private final UserDetailsService user;
     private final JwtFilter filter;
-    private final OAuthSuccessHandler OAuth2Success;
+    private final OAuth2SuccessHandler OAuth2Success;
     private final OAuth2Service OAuth2Service;
     private final OidcConfig oidc;
         
@@ -43,7 +43,7 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/favicon.ico").permitAll()
                         .requestMatchers("/auth/api/user/userinfo").hasAnyAuthority("ROLE_USER", "ROLE_WARM")
-                        .requestMatchers("/auth/api/user/{userId}").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN")
+                        .requestMatchers("/auth/api/user/{userId:\\d+}").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN")
                         .requestMatchers("/auth/api/user/**").hasAuthority("ROLE_USER")
                         .requestMatchers("/auth/api/admin/admininfo").hasAnyAuthority("ROLE_ADMIN", "ROLE_WARM")
                         .requestMatchers("/auth/api/admin/**").hasAuthority("ROLE_ADMIN")

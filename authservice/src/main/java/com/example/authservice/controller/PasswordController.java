@@ -122,9 +122,6 @@ public class PasswordController {
 		String newPassword = body.get("newpassword");	
 		String token = jwtService.getToken(request);
 		
-		if(token == null)
-			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized");
-		
 		String email = jwtService.extractEmail(token);
 		Admins admin = userService.getAdminEntity(email);
 		

@@ -23,7 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @AllArgsConstructor
 @Slf4j
-public class OAuthSuccessHandler implements AuthenticationSuccessHandler{
+public class OAuth2SuccessHandler implements AuthenticationSuccessHandler{
 
 	private final JwtService jwtService;
 	private final UsersService userService;

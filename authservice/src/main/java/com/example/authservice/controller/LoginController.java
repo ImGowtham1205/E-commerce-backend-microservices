@@ -43,17 +43,24 @@ public class LoginController {
 			
 			long userid = 0;
 			String name = "";
-			if(role.equals("ROLE_USER")) {
+			if("ROLE_USER".equals(role)) {
 				UserCache dbuser = userService.getUser(email);
 				userid = dbuser.getId();
 				name = dbuser.getName();
 			}
-			else if(role.equals("ROLE_ADMIN")) {
+			
+			else if("ROLE_ADMIN".equals(role)) {
 				AdminCache dbuser = userService.getAdmin(email);
 				userid = dbuser.getId();
 				name = dbuser.getAdminName();
 			}	
 			
+			else {
+				log.warn(role + " is not authorized to login");
+				return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+						.body(Map.of("message", role + " Is Not Authorized To Login"));
+			}
+				
 			String token = jwtService.generateToken(email, role, userid, name);
 			
 			log.info("User logged in successfully with email and role: " + email + " , " + role);

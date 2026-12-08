@@ -8,5 +8,35 @@
     "name": "admin.secret",
     "type": "java.lang.String",
     "description": "A description for 'admin.secret'"
+  },
+   {
+    "name": "db-username",
+    "type": "java.lang.String",
+    "description": "A description for 'db-username'"
+  },
+   {
+    "name": "db-password",
+    "type": "java.lang.String",
+    "description": "A description for 'db-password'"
+  },
+   {
+    "name": "google-client-id",
+    "type": "java.lang.String",
+    "description": "A description for 'google-client-id'"
+  },
+  {
+    "name": "google-client-secret",
+    "type": "java.lang.String",
+    "description": "A description for 'google-client-secret'"
+  },
+  {
+    "name": "amazon-client-id",
+    "type": "java.lang.String",
+    "description": "A description for 'amazon-client-id'"
+  },
+  {
+    "name": "amazon-client-secret",
+    "type": "java.lang.String",
+    "description": "A description for 'amazon-client-secret'"
   }
 ]}

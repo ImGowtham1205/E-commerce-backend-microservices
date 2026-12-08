@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -32,7 +33,6 @@ public class JwtService {
 	    key = Keys.hmacShaKeyFor(decoded);
 	}
 	
-	//This method is use to generate jwt token
 	public String generateToken(String email, String role, long userId, String name) {
 		
 		Map<String,Object> claim = new HashMap<>();
@@ -45,18 +45,16 @@ public class JwtService {
 				.add(claim)
 				.subject(email)
 				.issuedAt(new Date(System.currentTimeMillis()))
-				.expiration(new Date(System.currentTimeMillis() + 1000 *60 *30))
+				.expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 30))
 				.and()
 				.signWith(getKey())
 				.compact();
 	}
 	
-	//This method is use to get Key for jwt token
 	private SecretKey getKey() {
 		 return key;
 	}
 	
-	//This method is use to extract email from the token
 	public String extractEmail(String token) {
         return extractClaim(token, Claims::getSubject);
     }
@@ -71,13 +69,11 @@ public class JwtService {
 		return token;
 	}
 	
-	//Sub method for extractEmail() Method
     private <T> T extractClaim(String token, Function<Claims, T> claimResolver) {
         final Claims claims = extractAllClaims(token);
         return claimResolver.apply(claims);
     }
     
-  //Sub method for extractEmail() Method
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
                 .verifyWith(getKey())
@@ -86,18 +82,19 @@ public class JwtService {
                 .getPayload();
     }
     
-    //This method is use for to validate token
     public boolean validateToken(String token, UserDetails userDetails) {
-        final String userName = extractEmail(token);
-        return (userName.equals(userDetails.getUsername()) && !isTokenExpired(token));
+    	try {
+            return extractEmail(token).equals(userDetails.getUsername())
+                    && !isTokenExpired(token);
+        } catch (JwtException e) {
+            return false;
+        }
     }
     
-    //Sub method for validateToken() Method
     private boolean isTokenExpired(String token) {
         return extractExpiration(token).before(new Date());
     }
     
-  //Sub method for validateToken() Method
     public Date extractExpiration(String token) {
         return extractClaim(token, Claims::getExpiration);
     }
@@ -106,7 +103,7 @@ public class JwtService {
         return extractClaim(token, claims -> claims.get("role", String.class));
     }
     
-    public long extractUserId(String token) {
+    public Long extractUserId(String token) {
     	return extractClaim(token, claims -> claims.get("userid",Long.class));
     }
     

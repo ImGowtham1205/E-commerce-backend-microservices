@@ -14,21 +14,19 @@ import com.example.authservice.model.Admins;
 import com.example.authservice.model.Users;
 import com.example.authservice.service.RegistrationService;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping("/auth")
 @Slf4j
+@RequiredArgsConstructor
 public class RegistrationController {
 	
 	private final RegistrationService registrationService;
 	
 	@Value("${admin.secret}")
 	private String ADMIN_KEY;
-	
-	public RegistrationController(RegistrationService registrationService) {
-		this.registrationService = registrationService;
-	}
 	
 	@PostMapping("/register")
 	public ResponseEntity<String> register(@RequestBody Map<String, String> request) {
@@ -42,7 +40,7 @@ public class RegistrationController {
 			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid role");
 		}
 			
-		if(role.equals("USER")) {
+		if("USER".equals(role)) {
 			
 			user = registrationService.createUser(request);
 			
@@ -57,32 +55,30 @@ public class RegistrationController {
 			}
 
 			registrationService.registerUser(user);
+		    return ResponseEntity.status(HttpStatus.CREATED).body("User Account Created Successfully");
 		}
 		
-		else if(role.equals("ADMIN")) {
+		String adminKey = request.get("adminkey");
 			
-			String adminKey = request.get("adminkey");
-			
-			if(!ADMIN_KEY.equals(adminKey)) {
-				log.warn("Invalid admin key provided for admin registration");
-				return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid Admin Key , Cannot create admin account");
-			}
-			
-			admin = registrationService.createAdmin(request);
-			
-			if(registrationService.existsMailForAdmin(admin.getEmail())) {
-				log.warn("Email already exists for admin: {}", admin.getEmail());
-				return ResponseEntity.status(HttpStatus.CONFLICT).body("Email already exists");
-			}
-				
-			if(registrationService.existsPhoneNoForAdmin(admin.getPhoneno())) {
-				log.warn("Phone number already exists for admin: {}", admin.getPhoneno());
-				return ResponseEntity.status(HttpStatus.CONFLICT).body("Phone number already exists");
-			}
-				
-			registrationService.registerAdmin(admin);
+		if(!ADMIN_KEY.equals(adminKey)) {
+			log.warn("Invalid admin key provided for admin registration");
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid Admin Key , Cannot create admin account");
 		}
-		return ResponseEntity.status(HttpStatus.CREATED)
-				.body(role + " Account Created Successfully");
+			
+		admin = registrationService.createAdmin(request);
+			
+		if(registrationService.existsMailForAdmin(admin.getEmail())) {
+			log.warn("Email already exists for admin: {}", admin.getEmail());
+			return ResponseEntity.status(HttpStatus.CONFLICT).body("Email already exists");
+		}
+				
+		if(registrationService.existsPhoneNoForAdmin(admin.getPhoneno())) {
+			log.warn("Phone number already exists for admin: {}", admin.getPhoneno());
+			return ResponseEntity.status(HttpStatus.CONFLICT).body("Phone number already exists");
+		}
+				
+		registrationService.registerAdmin(admin);
+		
+		return ResponseEntity.status(HttpStatus.CREATED).body("Admin Account Created Successfully");
 	}
 }

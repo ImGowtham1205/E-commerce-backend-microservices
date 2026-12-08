@@ -11,13 +11,13 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @AllArgsConstructor
 @Slf4j
-public class OAuth2Service extends DefaultOAuth2UserService{
+public class OAuth2Service extends DefaultOAuth2UserService {
 		
 	private final ProcessOAuth2UsersService OAuthUserService;
 	
 	@Override
 	public OAuth2User loadUser(OAuth2UserRequest request) {
-		OAuth2User OAuthUser = super.loadUser(request);
+		OAuth2User OAuthUser = fetchUser(request);
 		String provider = request.getClientRegistration().getRegistrationId().toUpperCase();
 		String email = OAuthUser.getAttribute("email");
 		String name = OAuthUser.getAttribute("name");
@@ -28,4 +28,9 @@ public class OAuth2Service extends DefaultOAuth2UserService{
 		
 		return OAuthUser;		
 	}	
+	
+	public OAuth2User fetchUser(OAuth2UserRequest request) {
+	    return super.loadUser(request);
+	}
+	
 }

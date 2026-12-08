@@ -83,8 +83,8 @@ public class ProcessOAuth2UsersService {
         	 
         	 else if(admin != null) {
         		 admin.setAdminName(name);
-        		 
         		 userService.saveAdmin(admin);
+        		 
         		 log.info("Existing admin updated with email: {} and provider: {}", email, provider);
         		 log.info("Checking if OAuth provider details already exist for admin with email: {} and provider: {}", email, provider);
 				 

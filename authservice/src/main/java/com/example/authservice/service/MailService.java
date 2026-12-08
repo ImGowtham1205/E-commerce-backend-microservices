@@ -19,75 +19,39 @@ public class MailService {
 	private final KafkaTemplate<Long, Object> kafkaTemplate;
 		
 	public void accountCreationMail(UserRequest user) {
-		kafkaTemplate.send("user.created",user.getId(),user).whenComplete((result,ex) -> {
-			if(ex != null)
-				log.error("Failed To Send user Created Event For Email : "+user.getEmail()+
-						" To MailService : " + ex.getMessage());
-			else
-				log.info("User Created Event is Acutally Delivered For Email : "+user.getEmail()
-				+" To MailService Partition : "+result.getRecordMetadata().partition());
-		});
+		send("user.created", user.getId(), user, "User Created", user.getEmail());
 	}
 	
 	public void accountCreationMail(AdminRequest admin) {
-		kafkaTemplate.send("admin.created",admin.getId(),admin).whenComplete((result,ex) -> {
-			if(ex != null)
-				log.error("Failed To Send Admin Created Event For Email : "+admin.getEmail()+
-						" To MailService : " + ex.getMessage());
-			else
-				log.info("Admin Created Event is Acutally Delivered For Email : "+admin.getEmail()
-				+" To MailService Partition : "+result.getRecordMetadata().partition());
-		});
+		send("admin.created", admin.getId(), admin, "Admin Created", admin.getEmail());
 	}
 	
 	public void forgotPasswordMail(UserRequest user, String otp) {
 		UserForgotPasswordRequest userForgotPasswordRequest = new UserForgotPasswordRequest(user,otp);
-	    kafkaTemplate.send("user.forgot-password",user.getId(),userForgotPasswordRequest)
-	        .whenComplete((result,ex) -> {
-	            if (ex != null) 
-	            	log.error("Failed To Send user Forgot Password Event For Email : "
-	            			+user.getEmail()+" To MailService : " + ex.getMessage());
-	            else 
-	            	log.info("User Forgot Password Event is Acutally Delivered For Email : "
-	            			+user.getEmail()+" To MailService Partition : "
-	            				+result.getRecordMetadata().partition());
-	        });
+	    send("user.forgot-password", user.getId(), userForgotPasswordRequest, "User Forgot Password", user.getEmail());
 	}
 	
 	public void forgotPasswordMail(AdminRequest admin,String otp) {
 		AdminForgotPasswordRequest adminForgotPasswordRequest = new AdminForgotPasswordRequest(admin,otp);
-		kafkaTemplate.send("admin.forgot-password",admin.getId(),adminForgotPasswordRequest)
-			.whenComplete((result,ex) -> {
-					if (ex != null) 
-						System.err.println("Failed To Send Admin Forgot Password Event For Email : "
-								+admin.getEmail()+" To MailService : " + ex.getMessage());
-		            else 
-		            	System.out.println("Admin Forgot Password Event is Acutally Delivered For Email : "
-		            			+admin.getEmail()+" To MailService Partition : "
-		            				+result.getRecordMetadata().partition());
-			});
+		send("admin.forgot-password", admin.getId(), adminForgotPasswordRequest, "Admin Forgot Password", admin.getEmail());
 	}
 	
 	public void userAccountDeletionMail(UserRequest user) {
-		kafkaTemplate.send("user.deleted",user.getId(),user).whenComplete((result,ex) -> {
-			if (ex != null) 
-				log.error("Failed To Send user Deleted Event For Email : " + user.getEmail()+
-						" To MailService : " + ex.getMessage());
-            else 
-            	log.info("User Deleted Event is Acutally Delivered For Email : " + user.getEmail()
-				+ " To MailService Partition : "+result.getRecordMetadata().partition());
-		});
+		send("user.deleted", user.getId(), user, "User Deleted", user.getEmail());
 	}
 	
 	public void adminAccountDeletionMail(AdminRequest admin) {
-		kafkaTemplate.send("admin.deleted",admin.getId(),admin).whenComplete((result,ex) -> {
-			if (ex != null) 
-				log.error("Failed To Send Admin Created Event For Email : "+admin.getEmail()+
-						" To MailService : " + ex.getMessage());
-            else 
-            	log.info("Admin Created Event is Acutally Delivered For Email : "+admin.getEmail()
-				+" To MailService Partition : "+result.getRecordMetadata().partition());
-		});
+		send("admin.deleted", admin.getId(), admin, "Admin Deleted", admin.getEmail());
+	}
+	
+	private void send(String topic, Long key, Object payload, String eventName, String email) {
+	    kafkaTemplate.send(topic, key, payload).whenComplete((result, ex) -> {
+	        if (ex != null)
+	            log.error("Failed to send {} event for email: {} - {}", eventName, email, ex.getMessage());
+	        else
+	            log.info("{} event delivered for email: {} partition: {}",
+	                     eventName, email, result.getRecordMetadata().partition());
+	    });
 	}
 	
 }

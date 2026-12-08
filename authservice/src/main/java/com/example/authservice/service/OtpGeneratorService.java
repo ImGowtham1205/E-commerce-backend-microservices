@@ -17,5 +17,4 @@ public class OtpGeneratorService {
 		return String.format("%06d", otp);
 	}
 	
-	
 }
