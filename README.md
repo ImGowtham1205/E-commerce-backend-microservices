@@ -4,7 +4,7 @@ AzCart is an e-commerce backend built as **Spring Boot microservices**. It handl
 
 Services talk to each other through **OpenFeign** (synchronous) and **Apache Kafka** (asynchronous events), are discovered through **Eureka**, and are exposed through a single **Spring Cloud API Gateway** that validates JWTs. Requests are traced across services with **Micrometer Tracing** and **Zipkin**, and logs from every service are collected in **Grafana** (Loki and Alloy).
 
-> **Status:** Under active development. It runs locally; it is not deployed yet.
+> **Status:** Under active development. It runs locally; it is not deployed yet. `authservice` and `cart-service` have automated tests (see [Testing](#-testing)).
 > **Frontend:** The React frontend is not part of this repository. It is expected at `http://localhost:5173`.
 FrontEnd Repository For This Project : https://github.com/ImGowtham1205/E-Commerce-Frontend.git
 
@@ -21,6 +21,7 @@ FrontEnd Repository For This Project : https://github.com/ImGowtham1205/E-Commer
 - [Centralized Logging (Grafana)](#-centralized-logging-grafana)
 - [Run Locally (Step by Step)](#-run-locally-step-by-step)
 - [Environment Variables](#-environment-variables)
+- [Testing](#-testing)
 - [API Reference](#-api-reference)
 - [Troubleshooting](#-troubleshooting)
 - [Project Structure](#-project-structure)
@@ -99,6 +100,7 @@ Redis (`localhost:6379`) is used for caching by the gateway, auth, product, cart
 - **Payments:** Razorpay (`razorpay-java` 1.4.8)
 - **Email:** Spring Mail (Gmail SMTP)
 - **Observability:** Micrometer Tracing, Zipkin, Grafana, Loki, Grafana Alloy, structured JSON logging, Spring Boot Actuator
+- **Testing:** JUnit 5, Mockito, Spring MockMvc (`@WebMvcTest`), Spring Security Test, Spring Kafka Test (`@EmbeddedKafka`), H2, JaCoCo
 - **Build:** Maven (wrapper included, no global Maven install needed)
 
 ---
@@ -1198,6 +1200,102 @@ Default local connections (from `application.properties`): MySQL `localhost:3306
 
 ---
 
+## 🧪 Testing
+
+`authservice` and `cart-service` have automated tests. The other services (`api-gateway`, `product-service`, `order-service`, `comment`, `MailService`) only have the default generated `contextLoads` test for now.
+
+| Service | Test classes | Test methods | What is covered |
+|---|---|---|---|
+| `authservice` | 26 | 210 | REST controllers, services, JWT, JWT filter, OAuth2 login, OTP, password and user caches, mail events |
+| `cart-service` | 12 | 56 | REST controller, cart service, Redis cache, JWT, JWT filter, product and token services with their fallbacks, Kafka listeners |
+
+**Tools used**
+
+- **JUnit 5** and **Mockito** (`@MockitoBean`) for unit tests
+- **Spring MockMvc** with `@WebMvcTest` for controller tests
+- **Spring Security Test** for protected endpoints
+- **Spring Kafka Test** with `@EmbeddedKafka` for the cart Kafka listeners
+- **H2** (in-memory, MySQL mode) as the database for `authservice` tests
+- **JaCoCo** for coverage reports
+
+**Test layout**
+
+```
+authservice/src/test/java/com/example/authservice/
+├── AuthserviceApplicationTests.java     # application context loads (1)
+├── jwtFilterTest/                       # JWT filter (17)
+├── oauth2Test/                          # OAuth2 service, success handler, user processing (8)
+├── testController/                      # Registration, login, logout, password reset and change,
+│                                        # account deletion, user info, profile completion, home (49)
+└── testService/                         # Users, registration, JWT, passwords, OTP, mail events,
+                                         # blacklist, account deletion, caches (135)
+
+cart-service/src/test/java/com/example/cart_service/
+├── CartServiceApplicationTests.java     # application context loads (1)
+├── controllerTest/
+│   ├── CartControllerTest.java          # REST endpoints (11)
+│   ├── CartEventListenerTest.java       # Kafka listener logic with mocks (2)
+│   └── CartEventListenerKafkaTest.java  # consumes user.deleted and product.deleted from an embedded broker (2)
+├── filter/JwtFilterTest.java            # JWT filter (6)
+├── jwtTest/JwtServiceTest.java          # JWT creation and validation (10)
+└── serviceTest/                         # Cart service and cache, product service and fallback,
+                                         # token (blacklist) service and fallback (24)
+```
+
+**How the tests are isolated**
+
+- Context tests use `@ActiveProfiles("test")`, which loads `application-test.properties` from `src/main/resources`.
+- In the test profile, Eureka and the Kafka listeners are switched off. `authservice` uses in-memory H2 and dummy Google, Amazon, and admin secrets.
+- The tests are written so that you do **not** need MySQL, MongoDB, Redis, or your own Kafka running. Other dependencies are mocked, and the Kafka listener test starts its own embedded broker.
+- Tests that start the full Spring context (the `contextLoads` tests and the cart Kafka and fallback tests) read `jwt.secret` from the `JWT_SECRET` environment variable, so set it before running the tests.
+
+**Run the tests**
+
+You only need JDK 21. Use the same `JWT_SECRET` you generated in [Step 6](#step-6-generate-a-jwt-secret).
+
+Windows (PowerShell):
+
+```powershell
+$env:JWT_SECRET="<your-base64-secret>"
+
+cd authservice
+.\mvnw.cmd test
+
+cd ..\cart-service
+.\mvnw.cmd test
+```
+
+Linux / macOS:
+
+```bash
+export JWT_SECRET="<your-base64-secret>"
+
+cd authservice && ./mvnw test
+cd ../cart-service && ./mvnw test
+```
+
+Run a single test class or method:
+
+```bash
+./mvnw test -Dtest=LoginControllerTest
+./mvnw test -Dtest=CartEventListenerKafkaTest
+./mvnw test -Dtest=LoginControllerTest#methodName
+```
+
+The first run downloads the dependencies, so it takes a few minutes.
+
+**Coverage report (JaCoCo)**
+
+`./mvnw test` also generates a coverage report. Open this file in your browser:
+
+```
+<service>/target/site/jacoco/index.html
+```
+
+For example, `authservice/target/site/jacoco/index.html`. The report leaves out classes that hold no logic: the `model`, `repository`, `dto`, `configuration`, and `exception` packages and the main application class. In `cart-service` the Feign interfaces are excluded too, and in `authservice` the `AccountEvents` and `AccountDeletedEventListener` classes are excluded.
+
+---
+
 ## 📡 API Reference
 
 Base URL: `http://localhost:8765`. Paths below include the service prefix used by the gateway. Except for the public routes, every request needs `Authorization: Bearer <token>`.
@@ -1280,6 +1378,8 @@ Base URL: `http://localhost:8765`. Paths below include the service prefix used b
 | `429 Too Many Requests` | The gateway rate limit was exceeded (10 requests per second per IP on public endpoints, 15 per second per user on protected ones). Slow down, or change `resilience4j.ratelimiter.configs.*` in `api-gateway/src/main/resources/application.properties`. |
 | Topic creation errors or `InvalidReplicationFactorException` at startup | Topics use replication factor 2, so both brokers (`9092` and `9094`) must be running. Start them with `docker compose -f docker/kafka-compose.yml up -d`, then restart the service. |
 | `Warm-up ... failed` warnings in the gateway log | The gateway sends sample requests to the other services at startup. If they are not running yet, the warm-up fails and is only logged. Start the gateway after the other services. |
+| `Could not resolve placeholder 'JWT_SECRET'` when running tests | The context-loading tests read `jwt.secret` from the `JWT_SECRET` environment variable. Set it in the same terminal before `./mvnw test` (see [Testing](#-testing)). |
+| No JaCoCo report | Run `./mvnw test` inside the service folder, then open `target/site/jacoco/index.html`. The report is created in the `test` phase. |
 | `Communications link failure` (MySQL) | MySQL is not running or still starting. Check `docker ps` (Option B) or your MySQL service (Option A). |
 | `MongoTimeoutException` / cannot connect to `localhost:27017` | MongoDB is not running. Start the service (Option A) or the `azcart-mongo` container (Option B). |
 | Redis `Connection refused` | Redis is not running on `6379`. Start the `azcart-redis` container. |
@@ -1335,6 +1435,7 @@ Each service follows the same layout: `controller`, `service`, `repository`, `mo
 - **Caching done carefully:** cache logic lives in separate `*CacheService` classes so Spring's `@Cacheable` / `@CacheEvict` proxies are not bypassed by self-invocation.
 - **Observability:** Micrometer Tracing sends spans from the gateway, services, and Kafka consumers/producers to Zipkin, so one request can be followed end to end.
 - **Centralized logging:** services write structured JSON logs, Grafana Alloy ships them to Loki, and Grafana lets you search by service and level and jump from a log line to its Zipkin trace.
+- **Tested:** `authservice` (210 tests) and `cart-service` (56 tests) have unit, controller, and embedded-Kafka tests, with JaCoCo coverage reports.
 - **Resilience:** Resilience4j circuit breakers, retries with exponential backoff, and time limiters protect Feign calls and Redis lookups.
 - **Kafka error handling:** consumers use `ErrorHandlingDeserializer`, retry failed messages 3 times with a 3-second backoff, and then publish them to a dead-letter topic so one bad message does not block the topic.
 - **Separate user and admin flows:** distinct entities, endpoints, OTP flows, and OAuth provider tables for users and admins.
@@ -1346,7 +1447,8 @@ Each service follows the same layout: `controller`, `service`, `repository`, `mo
 - [ ] Dockerfiles and a full `docker-compose` setup for all services
 - [ ] Cloud deployment
 - [ ] CI/CD with GitHub Actions
-- [ ] Unit and integration tests
+- [x] Unit and integration tests for `authservice` and `cart-service`
+- [ ] Tests for the remaining services (`api-gateway`, `product-service`, `order-service`, `comment`, `MailService`)
 - [ ] Centralized configuration (Spring Cloud Config)
 - [ ] Metrics collection, dashboards, and alerts in Grafana
 - [ ] Swagger / OpenAPI documentation
