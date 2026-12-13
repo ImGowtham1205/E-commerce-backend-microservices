@@ -1,6 +1,8 @@
 package com.example.cart_service.jwt;
 
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Function;
 
 import javax.crypto.SecretKey;
@@ -9,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -31,6 +34,24 @@ public class JwtService {
 	
 	private SecretKey getKey() {
 		 return key;
+	}
+	
+	public String generateToken(String email, String role, long userId, String name) {
+		
+		Map<String, Object> claim = new HashMap<>();
+		claim.put("role", role);
+		claim.put("userid", userId);
+		claim.put("name", name);
+		
+		return Jwts.builder()
+				.claims()
+				.add(claim)
+				.subject(email)
+				.issuedAt(new Date(System.currentTimeMillis()))
+				.expiration(new Date(System.currentTimeMillis() + 1000 *60 * 30))
+				.and()
+				.signWith(getKey())
+				.compact();
 	}
 	
 	public String extractEmail(String token) {
@@ -61,11 +82,13 @@ public class JwtService {
     }
     
     public boolean validateToken(String token) {
-        return !extractAllClaims(token).getExpiration().before(new java.util.Date());
-    }
-    
-    public Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
+    	
+    	try {
+    		return !extractAllClaims(token).getExpiration().before(new java.util.Date());
+    	}
+    	catch(JwtException e) {
+    		return false;
+    	}
     }
     
     public String extractRole(String token) {
@@ -74,6 +97,10 @@ public class JwtService {
     
     public long extractUserId(String token) {
     	return extractClaim(token, claims -> claims.get("userid",Long.class));
+    }
+     	
+    public String extractName(String token) {
+    	return extractClaim(token, claims -> claims.get("name", String.class));
     }
     
 }

@@ -1,5 +1,6 @@
 package com.example.cart_service.service;
 
+import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
@@ -29,28 +30,21 @@ public class ProductService {
 	@Retry(name = "productRedisService", fallbackMethod = "fetchProductByIdRedisFallBack")
 	@CircuitBreaker(name = "productRedisService")
 	public Products fetchProductByIdFromRedis(long id) {
-		Products product = null;
 		log.info("productService is down for that reason now request sent to Redis DB to fetch product details for productId: {}", id);
-		if(cacheManager.getCache("product-id") != null) {
-			product = cacheManager.getCache("product-id").get("product:" + id,Products.class);
-			if(product != null)
-				return product;
-		}
-		return product;
+		Cache cache = cacheManager.getCache("product-id");
+		return cache != null ? cache.get("product:" + id, Products.class) : null;
 	}
 	
 	@SuppressWarnings("unused")
 	private Products fetchProductByIdFallBack(long id, Throwable t) {
-		Products product = new Products();
 		log.warn("Unable To Fetch Product Information for ProductId: {} from ProductService. Returning empty product. Exception: {}", id, t.getMessage());
-		return product;
+		return null;
 	}
 	
 	@SuppressWarnings("unused")
 	private Products fetchProductByIdRedisFallBack(long id, Throwable t) {
-		Products product = new Products();
 		log.warn("Unable To Fetch Product Information for ProductId: {} from Redis DB. Returning empty product. Exception: {}", id, t.getMessage());
-		return product;
+		return null;
 	}
 	
 }

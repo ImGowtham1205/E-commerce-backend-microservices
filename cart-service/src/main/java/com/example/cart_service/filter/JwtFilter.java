@@ -55,6 +55,7 @@ public class JwtFilter extends OncePerRequestFilter {
             if(tokenservice.isBlackListed(token)){
             	log.warn("Token is blacklisted. Proceeding without authentication in Cart service.");
     			filterChain.doFilter(request, response);
+    			response.sendError(HttpServletResponse.SC_FORBIDDEN, "Expired JWT Token");
     			return;
             }
             

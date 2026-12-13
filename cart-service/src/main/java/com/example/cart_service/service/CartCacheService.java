@@ -22,7 +22,7 @@ public class CartCacheService {
 	
 	@Cacheable(value = "cart" , key = "'usercart:' + #userid + ':page:' + #page + 'size:' + #size" 
 			, unless = "#result == null")
-	public List<Cart>fetchCartProductList(long userid , int page , int size){
+	public List<Cart> fetchCartProductList(long userid , int page , int size){
 		log.info("Fetching cart items for userId: {} from Database", userid);
 		return cartRepo.findByUserId(userid, 
 				PageRequest.of(page, size, Sort.by("id").ascending())).getContent();
