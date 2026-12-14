@@ -82,7 +82,10 @@ public class CommentService {
 	public Comment fetchCommentById(ObjectId id) {
 		log.info("Fetching comment by id: {}", id);
 		return commentRepo.findById(id)
-				.orElseThrow(()-> new CommentNotFoundException("Comment Not Found . Unable To Delete"));
+				.orElseThrow(()-> {
+					log.error("Comment not found for id: {}", id);
+					return new CommentNotFoundException("Comment not found . Unable To Delete");
+				});
 	}
 	
 	private void evictCommentCache(long productid) {

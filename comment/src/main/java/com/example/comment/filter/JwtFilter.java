@@ -29,7 +29,7 @@ public class JwtFilter extends OncePerRequestFilter {
     private final TokenService tokenService;
     
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+	public void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
     	
     	String path = request.getRequestURI();
@@ -48,13 +48,13 @@ public class JwtFilter extends OncePerRequestFilter {
         try {
             if (!jwtService.validateToken(token)) {
             	log.warn("Token validation failed. Proceeding without authentication in Comment service.");
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid JWT");
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Expired JWT");
                 return;
             }
             
             if(tokenService.isBlackListed(token)) {
             	log.warn("Token is blacklisted. Proceeding without authentication in Comment service.");
-            	response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid JWT");
+            	response.sendError(HttpServletResponse.SC_FORBIDDEN, "BlackListed JWT");
                 return;
             }
             
