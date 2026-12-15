@@ -1,4 +1,4 @@
-package com.example.commentjwtTest;
+package com.example.comment.jwtTest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
