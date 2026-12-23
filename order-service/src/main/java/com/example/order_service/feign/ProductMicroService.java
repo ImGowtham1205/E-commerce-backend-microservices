@@ -17,7 +17,7 @@ public interface ProductMicroService {
 	@GetMapping("/api/products/details/{id}")
 	public Products fetchProductById(@PathVariable long id);
 	
-	@PutMapping("/api/updatestock")
+	@PutMapping("/api/user/updatestock")
 	public ResponseEntity<String> updateStock(@RequestBody UpdateStockRequest stockRequest);
 	
 }
