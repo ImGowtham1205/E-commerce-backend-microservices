@@ -1,6 +1,8 @@
 package com.example.product_service.jwt;
 
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Function;
 
 import javax.crypto.SecretKey;
@@ -9,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -32,6 +35,22 @@ public class JwtService {
 		 return key;
 	}
 	
+	public String generateToken(String email, String role, String name, long userId) {
+		
+		Map<String, Object> claims = new HashMap<>();
+		claims.put("role", role);
+		claims.put("userid", userId);
+		claims.put("name", name);
+		
+		return Jwts.builder()
+				.claims(claims)
+				.subject(email)
+				.issuedAt(new Date(System.currentTimeMillis()))
+				.expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 30)) 
+				.signWith(getKey())
+				.compact();
+	}
+	
 	public String extractEmail(String token) {
         return extractClaim(token, Claims::getSubject);
     }
@@ -50,11 +69,12 @@ public class JwtService {
     }
     
     public boolean validateToken(String token) {
-        return !extractAllClaims(token).getExpiration().before(new java.util.Date());
-    }
-    
-    public Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
+    	try {
+    		 return !extractAllClaims(token).getExpiration().before(new java.util.Date());
+		} catch (JwtException e) {
+			return false; 
+		}
+    	
     }
     
     public String extractRole(String token) {
@@ -62,7 +82,11 @@ public class JwtService {
     }
     
     public long extractUserId(String token) {
-    	return extractClaim(token, claims -> claims.get("userid",Long.class));
+    	return extractClaim(token, claims -> claims.get("userid", Long.class));
     }
+    
+    public String extractName(String token) {
+		return extractClaim(token, claims -> claims.get("name", String.class));
+	}
     
 }

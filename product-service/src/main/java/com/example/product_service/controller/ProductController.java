@@ -37,7 +37,7 @@ public class ProductController {
 	
 	@PostMapping("/admin/addproduct")
 	public ResponseEntity<String> addProducts(@RequestPart Products product,
-			@RequestPart MultipartFile file) throws IOException{
+			@RequestPart MultipartFile file) throws IOException {
 			product.setImagename(file.getOriginalFilename());
 			product.setImagetype(file.getContentType());
 			product.setImagedata(file.getBytes());
@@ -49,7 +49,7 @@ public class ProductController {
 	
 	@PutMapping("/admin/updateproduct")
 	public ResponseEntity<String> updateProduct(@RequestPart Products product , 
-			@RequestPart(required = false) MultipartFile file) throws IOException{
+			@RequestPart(required = false) MultipartFile file) throws IOException {
 			if(file != null && !file.isEmpty()) {
 				log.info("Updating product with new image: {}", product.getProductname());
 				product.setImagename(file.getOriginalFilename());
@@ -107,7 +107,7 @@ public class ProductController {
 		return ResponseEntity.status(HttpStatus.OK).body(products);
 	}
 	
-	@PutMapping("/updatestock")
+	@PutMapping("/user/updatestock")
 	public ResponseEntity<String> updateStock(@RequestBody UpdateStockRequest stockRequest) {
 		productService.updateStock(stockRequest);
 		

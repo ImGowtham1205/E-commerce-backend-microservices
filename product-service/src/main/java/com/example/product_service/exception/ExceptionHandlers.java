@@ -17,8 +17,8 @@ public class ExceptionHandlers {
 
 	@ExceptionHandler(IOException.class)
 	public ResponseEntity<ErrorResponse> imageUploadExceptionHandling(IOException ex, HttpServletRequest request){
-		log.error("Image upload exception occurred");
-		return build(HttpStatus.INTERNAL_SERVER_ERROR, "Failed To Upload Product Image : " + ex.getMessage(), request);
+		log.error("Image upload exception occurred : " + ex.getMessage());
+		return build(HttpStatus.INTERNAL_SERVER_ERROR, "Failed To Upload Product Image", request);
 	}
 	
 	@ExceptionHandler(ProductNotFoundException.class)

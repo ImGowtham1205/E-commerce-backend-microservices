@@ -29,6 +29,7 @@ public class SecurityConfig {
                 		.requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                 	    .requestMatchers("/actuator/**", "/error").permitAll()
                 	    .requestMatchers("/favicon.ico").permitAll()
+                	    .requestMatchers("/api/user/**").hasAuthority("ROLE_USER")
                 	    .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
                 	    .anyRequest().authenticated()
                 )
